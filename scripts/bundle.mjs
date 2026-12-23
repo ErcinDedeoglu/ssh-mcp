@@ -3,8 +3,8 @@
  * so the published tarball has zero runtime dependencies - npm 12 users get
  * no install-script warnings and installs are faster.
  */
-import { execSync } from 'node:child_process';
 import { readdirSync, renameSync, rmSync } from 'node:fs';
+import { build } from 'esbuild';
 
 const BANNER = [
   'import { createRequire as __cr } from "node:module";',
@@ -15,20 +15,18 @@ const BANNER = [
   'const __filename = __fu(import.meta.url);',
 ].join(' ');
 
-execSync(
-  [
-    'npx esbuild dist/index.js',
-    '--bundle',
-    '--platform=node',
-    '--format=esm',
-    '--target=node22',
-    '--outfile=dist/.bundle-body.js',
-    '--external:cpu-features',
-    '--external:*.node',
-    `--banner:js='${BANNER}'`,
-  ].join(' '),
-  { stdio: 'inherit' },
-);
+// The API, not the CLI: cmd.exe on Windows breaks the quotes in the banner
+await build({
+  entryPoints: ['dist/index.js'],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  outfile: 'dist/.bundle-body.js',
+  external: ['cpu-features', '*.node'],
+  banner: { js: BANNER },
+  logLevel: 'info',
+});
 
 // tsc already preserved the shebang from src/index.ts at the top of its output;
 // esbuild keeps it. The body already starts with it - nothing to prepend.

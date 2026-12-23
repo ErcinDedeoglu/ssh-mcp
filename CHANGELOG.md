@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Internal: `src/ssh` is grouped into session, shell, forward, job and transfer; `src/utils` became
   `src/output` and `src/package`. No change to tools, commands or responses
+- Building on Windows works: the bundler no longer passes its banner through the shell
 - Commit hooks moved from Husky and lint-staged to `.githooks/`
 - docs/SECURITY.md now lists the protections that are not implemented, SSH host key
   verification among them
