@@ -5,7 +5,7 @@ import type { Config } from '../../../src/config/types.js';
 import { clearInstances } from './_fixtures/mock-client.js';
 import { createMockServer } from './_fixtures/mock-server.js';
 import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 let mockConfig: Config;

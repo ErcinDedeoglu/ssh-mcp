@@ -5,8 +5,8 @@ import {
   SessionKeeper,
   type TestContext,
 } from './ssh.setup.js';
-import { ShellSession } from '../../../src/ssh/shell-session.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
+import { ShellSession } from '../../../src/ssh/shell/session/shell-session.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
 
 describe.skipIf(!isDockerRunning())('E2E Shell Persistence - Registry and Connection', () => {
   let ctx: TestContext;

@@ -5,11 +5,11 @@ import {
   SessionKeeper,
   type TestContext,
 } from './ssh.setup.js';
-import { ShellSession } from '../../../src/ssh/shell-session.js';
+import { ShellSession } from '../../../src/ssh/shell/session/shell-session.js';
 import {
   MAX_HISTORY_ENTRIES,
   MAX_HISTORY_OUTPUT_LENGTH,
-} from '../../../src/ssh/shell-session.types.js';
+} from '../../../src/ssh/shell/session/shell-session.types.js';
 
 describe.skipIf(!isDockerRunning())('E2E Console History - Limits', () => {
   let ctx: TestContext;

@@ -4,8 +4,8 @@ import {
   getOrCreateShell,
   resolveTimeoutMs,
   resolveStallTimeoutMs,
-} from '../actions/shell-helpers.js';
-import { sanitizeError } from '../utils/sanitize.js';
+} from '../actions/shell-acquisition.js';
+import { sanitizeError } from '../output/redaction.js';
 
 export interface RunJobOptions {
   timeout?: number;

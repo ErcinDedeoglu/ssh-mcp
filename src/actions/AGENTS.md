@@ -1,8 +1,9 @@
-<!-- Generated: 2026-08-19 | Branch: v1.0 -->
-
 # src/actions/AGENTS.md
 
-<!-- See root AGENTS.md for project overview -->
+## Chain
+
+- Up: `../AGENTS.md`
+- Down: (none)
 
 ## Overview
 
@@ -14,7 +15,7 @@ Shared business logic layer consumed by BOTH frontends (MCP tools in `src/tools/
 | ---------------------- | ------------------------------------------------- | ----------------------------------------- |
 | `types.ts`             | `ActionDeps`, `ActionOutcome`, `failureFrom()`    | -                                         |
 | `ensure-connected.ts`  | `ensureConnected()`, `refreshConfig()`            | SessionKeeper, pool                       |
-| `shell-helpers.ts`     | `getOrCreateShell()`, timeout resolvers           | ShellSession, persistShellType            |
+| `shell-acquisition.ts` | `getOrCreateShell()`, timeout resolvers           | ShellSession, persistShellType            |
 | `list-servers.ts`      | `listServers()`                                   | config + pool                             |
 | `execute.ts`           | `executeCommand()`                                | ShellSession                              |
 | `execute-background.ts`| `executeBackground()` (in-memory registry jobs)   | ShellSession + JobRegistry                |
@@ -54,7 +55,7 @@ type ActionOutcome<T> =
 
 | Task                                  | Location                              |
 | ------------------------------------- | ------------------------------------- |
-| Change command timeout resolution     | `shell-helpers.ts` resolveTimeoutMs() |
-| Change shell reuse/recreation logic   | `shell-helpers.ts` getOrCreateShell() |
+| Change command timeout resolution     | `shell-acquisition.ts` resolveTimeoutMs() |
+| Change shell reuse/recreation logic   | `shell-acquisition.ts` getOrCreateShell() |
 | Add new shared capability             | new action file + register in `index.ts` |
 | Change job lookup (memory vs disk)    | `check-job.ts` resolveJob()           |

@@ -80,7 +80,7 @@ describe('ensureConnected - session states', () => {
   describe('existing connected session', () => {
     it('returns existing session if already connected', async () => {
       const { ensureConnected } = await import('../../../src/tools/ensure-connected.js');
-      const { SessionKeeper } = await import('../../../src/ssh/session.js');
+      const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
       const session = new SessionKeeper(ctx.serverConfig);
       const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -104,7 +104,7 @@ describe('ensureConnected - session states', () => {
 
     it('does not create new connection for existing session', async () => {
       const { ensureConnected } = await import('../../../src/tools/ensure-connected.js');
-      const { SessionKeeper } = await import('../../../src/ssh/session.js');
+      const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
       const session = new SessionKeeper(ctx.serverConfig);
       const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -128,7 +128,7 @@ describe('ensureConnected - session states', () => {
   describe('reconnecting session', () => {
     it('returns session that is reconnecting', async () => {
       const { ensureConnected } = await import('../../../src/tools/ensure-connected.js');
-      const { SessionKeeper } = await import('../../../src/ssh/session.js');
+      const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
       const session = new SessionKeeper(ctx.serverConfig, { baseReconnectDelayMs: 10 });
       const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -160,7 +160,7 @@ describe('ensureConnected - session states', () => {
   describe('disconnected session (not reconnecting)', () => {
     it('returns connection_failed for disconnected session not reconnecting', async () => {
       const { ensureConnected } = await import('../../../src/tools/ensure-connected.js');
-      const { SessionKeeper } = await import('../../../src/ssh/session.js');
+      const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
       const session = new SessionKeeper(ctx.serverConfig, { maxReconnectAttempts: 0 });
       const mockClient = getMockClient(mockInstances) as MockClientType;

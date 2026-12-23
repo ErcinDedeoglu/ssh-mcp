@@ -1,0 +1,299 @@
+#!/usr/bin/env bash
+# Generated hook dispatcher. agent-kit's kit and quality phases use these exact bytes, and an upgrade rewrites them. The
+# repository's own gates live in .githooks/gates.d/ (see the end of this file), which no upgrade touches: never edit this
+# file or a pre-commit hook to add one.
+# Generated hook dispatcher. repo-scaffold was the skill's name before 1.14.0;
+# a parent's tooling/parent-quality/hooks.py from then looks for that line.
+# Phase comes from git's argument: prepare-commit-msg receives the message-file path, pre-commit nothing. --no-verify
+# skips pre-commit and commit-msg but NOT prepare-commit-msg: the bypass-proof gates run in both, whatever flag or export.
+set -uo pipefail
+
+ROOT=$(git rev-parse --show-toplevel)
+export AGENT_KIT_NO_WRITE=1
+
+# A version-manager shim (pyenv, asdf) adds ~0.1 s to every python3 start, a dozen a run. Resolve it in the repository,
+# cache it in the git dir keyed on what picks one (an active virtualenv, .python-version, PYENV_VERSION; a cached path
+# that is gone resolves again), and put a one-line wrapper first on PATH for this run only (never a symlink: a
+# virtualenv's interpreter must keep its own path).
+PYBIN=
+pykey="${VIRTUAL_ENV:-}|${PYENV_VERSION:-}|$(cat "$ROOT/.python-version" 2>/dev/null)"
+pycache="$(git rev-parse --git-common-dir 2>/dev/null)/agent-kit/python"
+case "$pycache" in /*) ;; *) pycache="$ROOT/$pycache" ;; esac
+py=
+if [ -f "$pycache" ] && [ "$(sed -n 1p "$pycache")" = "$pykey" ]; then
+  py=$(sed -n 2p "$pycache")
+fi
+if [ -z "$py" ] || [ ! -x "$py" ]; then
+  py=$(cd "$ROOT" && python3 -c 'import sys; print(sys.executable)' 2>/dev/null) || py=
+  if [ -n "$py" ] && mkdir -p "${pycache%/*}" 2>/dev/null; then
+    printf '%s\n%s\n' "$pykey" "$py" > "$pycache.$$" 2>/dev/null && mv -f "$pycache.$$" "$pycache" 2>/dev/null
+  fi
+fi
+if [ -n "$py" ] && [ -x "$py" ] && PYBIN=$(mktemp -d "${TMPDIR:-/tmp}/agent-kit-py.XXXXXX" 2>/dev/null); then
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$py" > "$PYBIN/python3" && chmod +x "$PYBIN/python3" &&
+    PATH="$PYBIN:$PATH" && export PATH
+  trap 'rm -rf "$PYBIN"' EXIT
+fi
+
+# A shell export must not be able to weaken a commit.
+unset AGENT_KIT_CHAIN_TEST AGENT_KIT_CROWD_THRESHOLD AGENT_KIT_SKIP
+
+# The proposed commit is the hook's index: a temporary one under `commit -a` or `commit -- <paths>`, never the shared index
+# another session stages into. Git may pass it relative to the top level; gates run elsewhere, so make it absolute.
+case "${GIT_INDEX_FILE:-}" in
+  ""|/*) ;;
+  *) export GIT_INDEX_FILE="$ROOT/$GIT_INDEX_FILE" ;;
+esac
+
+rc=0
+REFUSED=()  # printed last, so a piped `| tail` still shows the reasons
+FIXES=()  # FIXES[i]: the way forward a gate printed under REFUSED[i]'s reason, when it printed one
+# Select closing hints from the failed gates' output.
+NEEDS_EVIDENCE=0 REPAIRABLE=0 OVERSIZE=0 OWN_HINTS=
+first_reason() {
+  # The cause, never a banner a gate prints first (G200): its first `fail:` or `REFUSED` line, wherever it sits (indented,
+  # after a tool's name); else its first error line (`FAIL`, `ERROR`, `error:`, `fatal:`, `quality:`, a violation or
+  # `[rule-id] `, a missing file or command); else its last line that is not a section or `ok:`/`note:`/`hint:` line.
+  local line noise='^[[:space:]]*(==|ok:|note:|hint:|$)'
+  line=$(grep -m1 -E '^[[:space:]]*([^[:space:]]+: )?(fail:|REFUSED )' "$1" 2>/dev/null) ||
+    line=$(grep -m1 -E '^[[:space:]]*([^[:space:]]+: )?(FAIL|ERROR|[Ee]rror:|fatal:|quality:|[Vv]iolation|\[[A-Za-z0-9_.:/-]+\] )|No such file or directory|command not found' "$1" 2>/dev/null) ||
+    line=$(grep -v -E "$noise" "$1" 2>/dev/null | tail -n 1) || line=
+  line=$(printf '%s' "$line" | sed -E 's/^[[:space:]]+//; s/^fail: //; s/^REFUSED //')
+  printf '%s' "${line:-no reason line printed; read the output above}" | cut -c1-200
+}
+fix_line() {
+  # The way forward a gate printed on the line under its reason ($2, as first_reason gave it): an arrow (`→`, `->`) or a
+  # `fix:` line. A skill feedback report carries it beside the reason (#427, #428); the reason alone keys the count.
+  local n
+  n=$(grep -n -m1 -F -- "$2" "$1" 2>/dev/null | cut -d: -f1); [ -n "$n" ] || return 0
+  sed -n "$((n + 1))p" "$1" | grep -m1 -E '^[[:space:]]*(→|->|fix:)' | sed -E 's/^[[:space:]]+//' | cut -c1-300
+}
+own_hints() {
+  # The repository's own fix hints (.githooks/gate-hints, as staged; no upgrade writes it), `<text> => <hint>` a line: a
+  # failed gate whose output holds <text>, literally, shows <hint>. Only text: never run, never part of a verdict.
+  git -C "$ROOT" show :.githooks/gate-hints 2>/dev/null | head -c 8192 | head -n 40 | if command -v iconv >/dev/null; then iconv -c -f UTF-8 -t UTF-8 2>/dev/null; else cat; fi |
+    while IFS= read -r row || [ -n "$row" ]; do
+      case "$row" in "#"*) ;; ?*" => "?*) grep -qF -- "${row%% => *}" "$1" 2>/dev/null &&
+        printf 'hint: %s\n' "${row#* => }" | LC_ALL=C tr -d '\000-\011\013-\037\177' |  # C0, then UTF-8 C1 controls
+        LC_ALL=C sed -E $'s/\xc2+[\x80-\x9f]+//g' | cut -c1-300 ;; esac
+    done
+}
+# A gate's stdout and stderr are its log file itself, never a pipe: a signal fails a write blocked on a full pipe ("echo:
+# write error: Interrupted system call") and with it the gate. The log is printed when the gate ends, by cat, whose
+# status never counts. Without a temporary file the gate writes straight to this hook's own output.
+note_gate() {
+  local label=$1 ms=$2 status=$3 reason=${4:-} off=pass code=other fs
+  [ "$status" -eq 0 ] || off=refuse
+  case "$label: $reason" in
+    *knowledge*|*daily\ evidence*) code=knowledge;; *chain*) code=chain;; *size*) code=size;;
+    *quality*) code=quality;; *memory*) code=memory;;
+  esac
+  fs="$ROOT/tooling/agent-kit/fleet_store.py"
+  [ -f "$fs" ] && command -v python3 >/dev/null 2>&1 && python3 "$fs" record gate --root "$ROOT" --gate "$label" \
+    --ms "$ms" --outcome "$off" --code "$code" --commit "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null)" >/dev/null 2>&1 || true
+}
+capture() {
+  local label=$1 log status reason= t0 t1; shift
+  t0=$(python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || echo 0)
+  log=$(mktemp "${TMPDIR:-/tmp}/commit-gate.XXXXXX" 2>/dev/null) || log=/dev/null
+  if [ "$log" = /dev/null ]; then "$@" 2>&1; status=$?
+  else "$@" >"$log" 2>&1; status=$?; cat "$log" 2>/dev/null || true; fi
+  if [ "$status" -ne 0 ]; then
+    reason=$(first_reason "$log")
+    [ "$log" = /dev/null ] || FIXES[${#REFUSED[@]}]=$(fix_line "$log" "$reason")
+    REFUSED+=("$label: $reason")
+  fi
+  if [ "$status" -ne 0 ] && [ "$log" != /dev/null ]; then
+    grep -qE "update today's daily evidence|in today's evidence or update the record" "$log" && NEEDS_EVIDENCE=1
+    grep -qE 'context does not match|checkout context|needs branch/revision tags' "$log" && REPAIRABLE=1
+    grep -qiE 'size-hard|hard maximum|at split review|size-split' "$log" && OVERSIZE=1
+    OWN_HINTS+="$(own_hints "$log")"$'\n'
+  fi
+  [ "$log" = /dev/null ] || rm -f "$log"
+  t1=$(python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || echo "$t0")
+  note_gate "$label" "$((t1 - t0))" "$status" "$reason"
+  return "$status"
+}
+refuse() { echo "fail: $2" >&2; REFUSED+=("$1: $2"); rc=1; }
+# A gate the repository had is never skipped (#725): refused when HEAD or the proposed commit holds it and it is missing
+# from the commit or from disk, except where a sparse checkout leaves it out, or this commit's deletion was `decided`.
+dropped() { [ -n "$(git -C "$ROOT" diff --name-only --no-renames --diff-filter=D "$@" 2>/dev/null)" ]; }
+retired() {  # the contract's `Retired: <gate> - <why>` lines at $1 (HEAD, or empty for the index)
+  # less each HTML comment that starts a line and is closed; a mention of `<!--` hides nothing
+  git -C "$ROOT" show "$1:docs/QUALITY.md" 2>/dev/null |
+    awk 'b == "" && !/^ *<!--/ { print; next } { b = b $0 "\n" } /-->/ { b = "" } END { printf "%s", b }' |
+    grep -vF '<why>' | grep -E "^([-*] )?Retired: [\`]?${2//./[.]}[\`]?[[:space:]].*[^[:space:][:punct:]]"
+}
+decided() {  # by a new Retired line, or by the commit being merged, cherry-picked or reverted (`git revert` alone names none)
+  local rel=$1 x
+  local -x LC_ALL=C  # the contract may hold bytes that are not UTF-8
+  [ -z "$(retired "" "$rel" | grep -vxF -- "$(retired HEAD "$rel")")" ] || return 0
+  for x in $(cd "$ROOT" && cat "$(git rev-parse --git-path MERGE_HEAD)" 2>/dev/null); do dropped "HEAD...$x" -- "$rel" && return 0; done
+  dropped CHERRY_PICK_HEAD^ CHERRY_PICK_HEAD -- "$rel" || dropped REVERT_HEAD REVERT_HEAD^ -- "$rel"
+}
+require_gates() {
+  local rel tag back index head= gates=(tooling/agent-kit/check.sh tooling/agent-kit/agents-chain.py .githooks/check-quality.sh)
+  index=$'\n'$(git -C "$ROOT" ls-files -v -- "${gates[@]}")$'\n'  # `H <path>`; S: skip-worktree
+  for rel in "${gates[@]}"; do
+    tag=${index%%" $rel"$'\n'*}
+    [ "$tag" = "$index" ] && tag= || tag=${tag##*$'\n'}
+    [ -z "$tag" ] || [ ! -f "$ROOT/$rel" ] || continue
+    case "$tag" in [Ss]) [ "$(git -C "$ROOT" config --type=bool core.sparseCheckout)" != true ] || continue ;; esac
+    head=${head:- $(git -C "$ROOT" ls-tree --name-only HEAD -- "${gates[@]}" 2>/dev/null | tr '\n' ' ') }
+    case "$head" in *" $rel "*) back="git checkout HEAD" ;; *) [ -n "$tag" ] || continue; back="git checkout" ;; esac
+    if [ -z "$tag" ]; then ! decided "$rel" || continue
+      [ ! -f "$ROOT/$rel" ] || back="git reset -q HEAD"  # still on disk: `git rm --cached`
+    elif [ ! -L "$ROOT/$rel" ]; then back="git checkout --ignore-skip-worktree-bits"; fi  # keeps a staged edit
+    refuse "$rel" "missing required gate $rel; restore it ($back -- :/$rel), or retire it: stage its deletion and a new docs/QUALITY.md line that starts with plain Retired: as in 'Retired: $rel - <why>'"
+  done
+}
+run() {
+  local rel=$1 f="$ROOT/$1" cmd
+  shift
+  if [ ! -f "$f" ]; then
+    if [ "$rel" = .githooks/check-owned-quality.sh ] && { [ -f "$ROOT/quality/owned-repositories.json" ] || git -C "$ROOT" cat-file -e HEAD:quality/owned-repositories.json 2>/dev/null; }; then
+      refuse "$rel" "missing required parent-owned quality gate"
+    elif [ "$rel" = tooling/agent-kit/knowledge-check.py ] && [ -f "$ROOT/tooling/agent-kit/check.sh" ]; then
+      refuse "$rel" "missing required knowledge gate"
+    fi
+    return 0
+  fi
+  echo "== $rel =="
+  cmd=(bash "$f")
+  if [ "${rel##*.}" = py ]; then
+    command -v python3 >/dev/null 2>&1 || { refuse "$rel" "python3 required"; return; }
+    cmd=(python3 "$f")
+  fi
+  # GIT_DIR / GIT_WORK_TREE leak into nested git calls and make them answer about the wrong repo, silently passing
+  # gates. Scrub them per gate. Every gate keeps the hook's GIT_INDEX_FILE (the proposed commit); a gate that calls git
+  # in a submodule drops it for those calls itself.
+  if ! capture "$rel" env -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX "${cmd[@]}" "$@"; then
+    rc=1
+    echo "== $rel FAILED =="
+  fi
+}
+
+# Pre-commit repairs the staged daily logs' tags and context block for this checkout (daily.py repair: never the review
+# declarations, which stay the agent's word) and stages what it wrote into the hook's index, so a HEAD that moved since
+# the note was written costs no second commit. Any failure leaves the gates to judge the commit as is.
+repair_context() {
+  [ -f "$ROOT/tooling/agent-kit/daily.py" ] && command -v python3 >/dev/null 2>&1 || return 0
+  local out
+  out=$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX python3 "$ROOT/tooling/agent-kit/daily.py" repair --staged --write --stage 2>&1) || return 0
+  case "$out" in
+    *"wrote: "*) echo "== daily-log context repaired (review declarations stay yours to write) =="
+                 printf '%s\n' "$out" | head -12 ;;
+  esac
+}
+
+# A gate stamp (gate_stamp.py record, run before `git commit`, outside git's index lock) says the full gates passed on
+# exactly these inputs, signed with this clone's secret. Pre-commit verifies it, or runs the full gates, and on green leaves
+# a signed verdict for this git process ($PPID); prepare-commit-msg trusts only that, so --no-verify still runs every gate.
+# No stamp, or any mismatch, means the full gates. The recorder itself never uses one.
+STAMPED=0
+stamp() {
+  [ -z "${AGENT_KIT_STAMP_RECORDING:-}" ] && [ -f "$ROOT/tooling/agent-kit/gate_stamp.py" ] &&
+    command -v python3 >/dev/null 2>&1 &&
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX python3 "$ROOT/tooling/agent-kit/gate_stamp.py" "$1" --git-pid "$PPID" "$ROOT"
+}
+
+require_gates
+if [ $# -gt 0 ]; then
+  stamp verdict && STAMPED=1  # prepare-commit-msg: the unskippable gates, unless this commit's pre-commit passed them
+  if [ "$STAMPED" -eq 1 ]; then
+    echo "== chain, knowledge and quality gates: passed in this commit's pre-commit =="
+  else
+    run tooling/agent-kit/agents-chain.py --index "$ROOT"
+    run tooling/agent-kit/knowledge-check.py --index "$ROOT"
+    run .githooks/check-quality.sh
+    run .githooks/check-owned-quality.sh
+  fi
+elif repair_context && stamp verify; then
+  STAMPED=1
+  echo "== gate stamp matches this commit: full gates passed before the commit (gate_stamp.py record) =="
+else
+  # pre-commit: the full check of the staged snapshot, never another session's unstaged or untracked files (check.sh without
+  # --index judges those). check.sh runs the chain and knowledge gates on this index itself, and fails when either is missing.
+  # A commit that only adds or edits notes (daily logs, subagent memory) skips the whole-tree body (scope from the staged
+  # changes themselves, after the repair above restaged its logs; any doubt is the full check).
+  scope=full
+  if [ -f "$ROOT/tooling/agent-kit/commit_scope.py" ] && command -v python3 >/dev/null 2>&1; then
+    scope=$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX python3 "$ROOT/tooling/agent-kit/commit_scope.py" classify "$ROOT" 2>/dev/null) || scope=full
+  fi
+  if [ "$scope" = note ]; then
+    run tooling/agent-kit/check.sh --no-write --index --scope=note "$ROOT"
+  else
+    run tooling/agent-kit/check.sh --no-write --index "$ROOT"
+  fi
+  run .githooks/check-quality.sh
+  run .githooks/check-owned-quality.sh
+fi
+
+# The repository's own gates: every *.sh and *.py file in .githooks/gates.d/, in name order, after the kit's gates.
+# Pre-commit runs them with no arguments; prepare-commit-msg with git's: the message file, then the message source and
+# the commit when git gives them ($# is 0 only in pre-commit, so a gate that belongs to one phase tells them apart).
+if [ -d "$ROOT/.githooks/gates.d" ] && { [ $# -gt 0 ] || [ "$STAMPED" -eq 0 ]; }; then
+  for gate in "$ROOT"/.githooks/gates.d/*; do
+    [ -f "$gate" ] || continue
+    case "$gate" in
+      *.sh|*.py) run ".githooks/gates.d/${gate##*/}" "$@" ;;
+    esac
+  done
+fi
+
+if [ "$rc" -eq 0 ] && [ -f "$ROOT/.githooks/global-hooks" ]; then
+  if [ $# -gt 0 ]; then phase=prepare-commit-msg; else phase=pre-commit; fi
+  bash "$ROOT/.githooks/global-hooks" "$phase" "$@" || exit $?
+fi
+
+if [ $# -eq 0 ] && [ "$rc" -eq 0 ] && [ "$STAMPED" -eq 0 ]; then
+  stamp mark >/dev/null 2>&1 || true
+fi
+
+if [ "$rc" -ne 0 ]; then
+  staged=$(git diff --cached --name-only --no-renames HEAD 2>/dev/null || git diff --cached --name-only)
+  echo "hint: judged the staged snapshot only ($(printf '%s\n' "$staged" | grep -c .) path(s)):" >&2
+  printf '%s\n' "$staged" | head -12 | sed 's/^/hint:   /' >&2
+  echo "hint: another session's path above? Commit only yours: git commit -m <msg> -- <your paths>" >&2
+  unjudged=$({ git diff --name-only --no-renames 2>/dev/null; git -C "$ROOT" ls-files --others --exclude-standard 2>/dev/null; } | sort -u)
+  if [ -n "$unjudged" ]; then
+    echo "hint: not judged ($(printf '%s\n' "$unjudged" | grep -c .) unstaged or untracked path(s)):" >&2
+    printf '%s\n' "$unjudged" | head -12 | sed 's/^/hint:   /' >&2
+  fi
+  if [ "$NEEDS_EVIDENCE" -eq 1 ]; then
+    echo "hint: daily evidence is the committing agent's own job, not a question for the user. Record your work and stage it:" >&2
+    echo "hint:   python3 tooling/agent-kit/daily.py note --stream <work-item> --reviewed --stage --note \"<what changed, how verified>\"" >&2
+    echo "hint:   --reviewed says you read that scope's MEMORY.md, LESSONS.md and DECISIONS.md: edit any that should change" >&2
+    echo "hint:   first; it declares each one you changed updated, and the rest unchanged." >&2
+    echo "hint:   Work in a submodule sidecar or owned project: add --module <path> or --project <name>." >&2
+    echo "hint:   --stage stages the daily log it writes (only that file); then commit again (with -- <paths>, name it too)." >&2
+  fi
+  if [ "$OVERSIZE" -eq 1 ]; then
+    echo 'hint: size refusal: review the failing path and limit; never raise a limit or baseline to pass.' >&2
+  fi
+  if [ "$REPAIRABLE" -eq 1 ]; then
+    if [ "$NEEDS_EVIDENCE" -eq 1 ]; then pre="if a daily log's tags/context still fail after that, repair them"; else pre="daily-log tags/context are repairable"; fi
+    echo "hint: $pre: python3 tooling/agent-kit/daily.py repair --staged --write --stage" >&2
+  fi
+  [ -f "$ROOT/tooling/agent-kit/worktree_env.py" ] &&
+    python3 "$ROOT/tooling/agent-kit/worktree_env.py" missing "$ROOT" >&2 2>/dev/null
+  if [ -f "$ROOT/tooling/agent-kit/feedback.py" ]; then
+    echo "hint: only if the gate itself blocks a legitimate change (it is broken, skill files contradict it, or the person overrules it):" >&2
+    echo "hint:   file a challenge now, before asking the person (skill feedback is always on; it needs no one's yes), then tell them:" >&2
+    echo "hint:   python3 tooling/agent-kit/feedback.py send --skill agent-kit --kind challenge --title \"<one line>\" --what \"<what happened: names, paths, output>\"" >&2
+    echo "hint:     --expected \"<what should have happened>\" --tried \"<what you tried>\" --said \"<the REFUSED line above, verbatim>\"" >&2
+  fi
+fi
+printf '%s' "$OWN_HINTS" | awk 'NF && !seen[$0]++' >&2
+[ "${#REFUSED[@]}" -eq 0 ] || printf 'REFUSED %s\n' "${REFUSED[@]}" >&2
+
+if [ "${#REFUSED[@]}" -gt 0 ] && [ -f "$ROOT/tooling/agent-kit/feedback.py" ]; then
+  for i in "${!REFUSED[@]}"; do
+    entry=${REFUSED[$i]}
+    AGENT_KIT_REFUSAL_FIX=${FIXES[$i]:-} AGENT_KIT_HOOK_PHASE=$([ $# -gt 0 ] && echo prepare-commit-msg || echo pre-commit) \
+      python3 "$ROOT/tooling/agent-kit/feedback.py" refusal --skill agent-kit \
+      --gate "${entry%%: *}" --reason "${entry#*: }" >&2 2>/dev/null || true
+  done
+fi
+
+exit $rc

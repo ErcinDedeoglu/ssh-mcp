@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { getMockClient, clearInstances, type MockClientType } from './_fixtures/mock-client.js';
 import { createMockServer } from './_fixtures/mock-server.js';
 import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 const mockNetServers: EventEmitter[] = [];
@@ -88,7 +88,7 @@ describe('forward_port - options and registry', () => {
   });
 
   async function setupConnectedSession() {
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;
     const connectPromise = session.connect();

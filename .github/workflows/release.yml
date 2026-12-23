@@ -13,6 +13,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      # main-nudge.test.ts runs dist/index.js
+      - run: bun run build
       - run: bun run test
 
   publish:

@@ -536,7 +536,7 @@ The server uses keep-alive (30s interval) and auto-reconnection (5 attempts with
 
 ## Security
 
-See [SECURITY.md](./SECURITY.md) for:
+See [SECURITY.md](./docs/SECURITY.md) for:
 
 - Threat model
 - Credential handling best practices
@@ -544,6 +544,7 @@ See [SECURITY.md](./SECURITY.md) for:
 
 **Key points:**
 
+- SSH host keys are **not verified** yet: use trusted networks or a VPN
 - Config file requires 0600 permissions (Linux/macOS only)
 - Credentials never appear in logs or error messages
 - SSH keys are recommended over passwords

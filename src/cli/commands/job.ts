@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 import { checkJob } from '../../actions/check-job.js';
 import { cancelJob } from '../../actions/cancel-job.js';
 import { buildCliDeps, cleanupCli } from '../context.js';
-import { JobStore } from '../../ssh/job-store.js';
+import { JobStore } from '../../ssh/job/job-store.js';
 import { report } from '../output.js';
 
 function isPidAlive(pid: number): boolean {

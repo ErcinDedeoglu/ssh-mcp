@@ -1,4 +1,4 @@
-import { ping } from '../ssh/session-ping.io.js';
+import { ping } from '../ssh/session/session-ping.io.js';
 import { ensureConnected, connectionFailure } from './ensure-connected.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 

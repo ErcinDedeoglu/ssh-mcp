@@ -1,0 +1,14 @@
+Diagnose generated size only. During setup or upgrade return BLOCKED: GENERATED if the path is known
+kit or generated output, otherwise BLOCKED: UNKNOWN. No tools, edits or prompt forwarding.
+Never trim, truncate, delete, rewrite or move K/R rules. Preserve both JSONL files and rule validation.
+
+For separately authorized recovery:
+1. Confirm the producing template, release or generator from the manifest and build instructions. Compare
+   committed and prepared counts to the failing metric and contract. If unknown, stop for the owner.
+2. Send the generator owner the path, counts and limit, not source text. Never patch generated output.
+   Propose a lossless change at the generator (for example, emit shared boilerplate once instead of twice).
+   Do not weaken checks, raise caps, add exclusions or hide debt. Get owner approval before any changes.
+3. Rebuild twice in isolation and compare hashes and behavior. Preserve links, authored content and staged
+   work. Renew any affected cohesion reviews. Run the reported quality gate and bash tooling/agent-kit/check.sh
+   --index on the staged result. Use only an approved green release; retry /kit for setup (its private index
+   verifies the kit gate even before install), or /kit upgrade for an installed upgrade.

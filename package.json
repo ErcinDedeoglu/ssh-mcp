@@ -65,18 +65,10 @@
     "commander": "^15.0.0",
     "esbuild": "^0.28.2",
     "eslint": "^9.18.0",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.2.7",
     "prettier": "^3.4.2",
     "ssh2": "^1.17.0",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8",
     "zod": "^3.24.1"
-  },
-  "lint-staged": {
-    "*.ts": [
-      "eslint --fix",
-      "prettier --write"
-    ]
   }
 }

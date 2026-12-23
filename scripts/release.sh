@@ -16,8 +16,9 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
 fi
 
 bun run lint
-bun run test
+# main-nudge.test.ts runs dist/index.js, so build first
 bun run build
+bun run test
 
 npm version "$BUMP" --no-git-tag-version
 VERSION="v$(node -p "require('./package.json').version")"

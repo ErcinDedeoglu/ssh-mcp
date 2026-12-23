@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import Ajv from 'ajv';
 import type { Config } from './types.js';
 import { getConfigPath, findProjectConfig, hasExplicitConfigOverride } from './path.js';
-import { packagePath } from '../utils/pkg-root.js';
+import { packagePath } from '../package/package-root.js';
 
 function getSchemaPath(): string {
   return packagePath('config.schema.json');

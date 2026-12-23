@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createMockServer } from './_fixtures/mock-server.js';
-import { JobRegistry } from '../../../src/ssh/job-registry.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
+import { JobRegistry } from '../../../src/ssh/job/job-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
 import { registerCancelJobTool } from '../../../src/tools/cancel-job.js';
 
 const mockCancelCurrentCommand = vi.fn();
 const mockHasRunningCommand = vi.fn();
 
-vi.mock('../../../src/ssh/shell-session.js', () => ({
+vi.mock('../../../src/ssh/shell/session/shell-session.js', () => ({
   ShellSession: vi.fn().mockImplementation(() => ({
     destroy: vi.fn(),
     cancelCurrentCommand: mockCancelCurrentCommand,
@@ -64,7 +64,7 @@ describe('cancel_job tool edge cases', () => {
   it('does not send interrupt when shell has no running command', async () => {
     mockHasRunningCommand.mockReturnValue(false);
 
-    const { ShellSession } = await import('../../../src/ssh/shell-session.js');
+    const { ShellSession } = await import('../../../src/ssh/shell/session/shell-session.js');
     const mockShell = new (ShellSession as unknown as new () => { hasRunningCommand: boolean })();
     shellRegistry.set('server1', mockShell as never);
 
@@ -86,7 +86,7 @@ describe('cancel_job tool edge cases', () => {
   it('handles cancelCurrentCommand returning false', async () => {
     mockCancelCurrentCommand.mockReturnValue(false);
 
-    const { ShellSession } = await import('../../../src/ssh/shell-session.js');
+    const { ShellSession } = await import('../../../src/ssh/shell/session/shell-session.js');
     const mockShell = new (ShellSession as unknown as new () => { hasRunningCommand: boolean })();
     shellRegistry.set('server1', mockShell as never);
 

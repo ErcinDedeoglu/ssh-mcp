@@ -7,9 +7,9 @@ import {
   loadTestConfigFull,
   getShardConfigPath,
 } from './ssh.setup.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
-import { JobRegistry } from '../../../src/ssh/job-registry.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
+import { JobRegistry } from '../../../src/ssh/job/job-registry.js';
 import type { Config } from '../../../src/config/types.js';
 
 describe.skipIf(!isDockerRunning())('E2E cancel_job Tool', () => {

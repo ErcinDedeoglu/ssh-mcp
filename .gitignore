@@ -35,3 +35,12 @@ yarn-error.log*
 
 # Sisyphus
 .sisyphus/
+
+# agent-kit:local-output:begin
+# Checker output, regenerated locally by every clone; never committed.
+tooling/agent-kit/STATUS.md
+tooling/agent-kit/status.json
+tooling/agent-kit/last-steer.md
+tooling/agent-kit/last.json
+tooling/agent-kit/log/
+# agent-kit:local-output:end

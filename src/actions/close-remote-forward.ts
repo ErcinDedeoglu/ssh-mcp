@@ -1,4 +1,4 @@
-import { closeRemoteForward } from '../ssh/remote-forward.js';
+import { closeRemoteForward } from '../ssh/forward/remote-forward.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 
 const DEFAULT_REMOTE_HOST = '127.0.0.1';

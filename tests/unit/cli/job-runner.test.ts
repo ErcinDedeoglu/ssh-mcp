@@ -11,7 +11,7 @@ const buildCliDepsMock = vi.hoisted(() => vi.fn());
 vi.mock('../../../src/actions/ensure-connected.js', () => ({
   ensureConnected: ensureConnectedMock,
 }));
-vi.mock('../../../src/actions/shell-helpers.js', () => ({
+vi.mock('../../../src/actions/shell-acquisition.js', () => ({
   getOrCreateShell: getOrCreateShellMock,
   resolveTimeoutMs: () => 60000,
   resolveStallTimeoutMs: (v: number | null) => (v === null ? null : v * 1000),
@@ -24,10 +24,10 @@ vi.mock('../../../src/cli/context.js', () => ({
 const shellExecuteMock = vi.hoisted(() => vi.fn());
 
 import type { FakeDeps } from './_fixtures/job-runner.helpers.js';
-import type { ShellRegistry } from '../../../src/ssh/shell-registry.js';
+import type { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
 
 const { runJob } = await import('../../../src/cli/job-runner.js');
-const { JobStore } = await import('../../../src/ssh/job-store.js');
+const { JobStore } = await import('../../../src/ssh/job/job-store.js');
 const { makeRunnerDeps } = await import('./_fixtures/job-runner.helpers.js');
 
 function makeDeps(dir: string): FakeDeps {

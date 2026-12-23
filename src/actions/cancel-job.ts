@@ -1,5 +1,5 @@
 import * as process from 'node:process';
-import type { JobMeta } from '../ssh/job-store.js';
+import type { JobMeta } from '../ssh/job/job-store.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 
 export interface CancelJobInput {

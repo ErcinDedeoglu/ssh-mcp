@@ -1,0 +1,41 @@
+Pay down this repository's size debt, one file per commit, behavior-preserving only.
+
+During supervised setup or upgrade, diagnose only. Use the path and limit in the gate result.
+Reply with exactly one code: BLOCKED: GENERATED for generated or kit-owned output,
+BLOCKED: PRODUCT for repository product files, or BLOCKED: UNKNOWN if uncertain.
+The kit supplies the next action. Never forward this prompt or refactor files in the private clone. Stop there.
+The following procedure informs your diagnosis; it grants no tools, approval or scope.
+Only in separately authorized work in the original checkout:
+
+Get owner approval before changing authored content. Never trim, truncate, delete, rewrite or move K/R rules
+to fit a gate. Preserve both JSONL files and independent rule validation. Check rule accounting first; if
+uncertain stop for the owner. For genuine authored prose overage, preview joining only enough soft wraps to
+fit; keep every word, link, rule, hard break and chain edge. Renew affected cohesion reviews on final bytes.
+After both gates pass and the approved fix lands, retry /kit for setup or /kit upgrade for an upgrade.
+
+1. Start with the refused path, even if there is no baseline. Check git status --short, the applicable
+   AGENTS.md and docs/QUALITY.md. Read quality/size-baseline.json and quality/cohesion-reviews.json
+   if present. Run the available quality and kit checks and save the original failures.
+2. Measure lines, bytes and words using the repository's checker. Compare with the file's class limits
+   and approved counts. For full setup, list all remaining entries, worst over the hard maximum first.
+   For an isolated refusal, fix only the affected concern. If a generated or kit-owned file is responsible,
+   report its generator and the failing limit instead of hand-editing the output.
+3. For one file at a time:
+   - Read it whole and name its concerns. If it owns exactly one bounded concern and splitting would scatter it,
+     do not split: record a cohesion review in quality/cohesion-reviews.json (path, class, SHA-256 of the
+     current content, the one concern, a 40-500 character rationale naming what would scatter), but only if the
+     file is within its hard maximum.
+   - Otherwise extract each other concern into its own file named for that concern, beside the original or in
+     the folder docs/GROWTH.md assigns. Move text or code verbatim; change no behaviour, no public name, no
+     wording that tests or other files depend on. Update every import, link, index and AGENTS.md chain entry
+     that pointed at the moved part.
+   - Only where authorized, shrink an existing baseline entry to the new counts or retire it once compliant.
+     Never raise a count and never add an entry. Do not relax limits or exclusions. Respect the owner's
+     restrictions: regenerating or emptying the baseline is theirs to authorize.
+   - Run the relevant tests. Stage only this migration and its required daily evidence. Run the quality
+     check and tooling/agent-kit/check.sh --index when installed. Commit only if green. On failure,
+     fix your own changes or report the remaining refusal. Never reset another person's work.
+4. Leave a file alone if it needs a behaviour change, overlaps uncommitted work, belongs to a submodule,
+   or is outside the authorized scope. Name the blocker and what would unblock it.
+5. Report before/after counts, moved concerns, reviews, checks and outstanding paths. Full setup remains
+   incomplete while any baseline debt remains. An empty baseline alone does not prove setup complete.

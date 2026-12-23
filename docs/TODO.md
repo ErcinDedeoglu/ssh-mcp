@@ -91,7 +91,7 @@ Commands like `apt upgrade`, `npm install`, or compilation jobs fail due to arch
 - [ ] **reuseConnections** - Config option exists but never read
 - [ ] **Pool isolation per MCP client** - Currently single pool per process
 - [ ] **Structured JSON logging** - Audit log format documented but not implemented
-- [ ] Update SECURITY.md to reflect actual implementation status
+- [x] Update SECURITY.md to reflect actual implementation status
 
 ---
 
@@ -104,21 +104,21 @@ _Compiled from analysis of 170+ SSH MCP implementations and 2,100+ related issue
 - [ ] **Command whitelisting/blacklisting** - Users expect regex-based allow/block patterns. Currently ANY command can run (`rm -rf /`, `shutdown`). Add `security.allowedCommands` / `security.blockedCommands` to config.
 - [ ] **Audit logging** - No structured logging for compliance (SOC2, ISO 27001). Add JSON audit trail: timestamp, serverId, tool, command, exitCode, commandHash.
 - [x] **Output truncation** - Added `maxOutputLength` parameter to `execute` and `check_job` tools (default: 10000 chars). Response includes `truncated: true` when output is truncated.
-- [ ] **SECURITY.md missing** - README references it but file doesn't exist. Create comprehensive threat model doc.
+- [x] **SECURITY.md missing** - `docs/SECURITY.md` exists and lists what is not implemented.
 
 ### 🟡 Usability Gaps (Medium Priority)
 
 - [ ] **Server tags/groups** - Cannot bulk-execute on multiple servers. Add `tags: ["prod", "web"]` to server config + `execute_on_tag` tool.
 - [ ] **Dry-run mode** - Cannot preview commands. Add `dryRun: true` parameter returning command preview.
 - [ ] **SSH config import** - Must duplicate `~/.ssh/config` manually. Add option to import host aliases.
-- [ ] **Home path expansion bug** - `expandRemotePath()` hardcodes `/home/${username}`, breaks on macOS (`/Users/`) and non-standard homes. Query via `$HOME`.
+- [x] **Home path expansion bug** - `expandRemotePath()` asks the server through `realpath('.')`; `/home/<user>` is only the fallback.
 
 ### 🟢 Nice-to-Have Gaps (Low Priority)
 
 - [ ] **Docker deployment** - No container support. Add Dockerfile + docker-compose.yml.
 - [ ] **Log tailing tool** - No dedicated streaming. Add `tail_logs` tool. (Requires streaming output support)
 - [ ] **Tool activation system** - All 13 tools always loaded. Add `enabledTools` config to reduce AI context.
-- [ ] **Windows server support** - Hardcoded Linux paths. Document limitation or add PowerShell support.
+- [x] **Windows server support** - PowerShell and cmd.exe adapters in `src/ssh/shell/adapter/`.
 
 ### ✅ Competitive Advantages (Already Implemented)
 

@@ -5,7 +5,7 @@ import type { Config } from '../../../src/config/types.js';
 import { clearInstances, getMockClient, type MockClientType } from './_fixtures/mock-client.js';
 import { createMockServer } from './_fixtures/mock-server.js';
 import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 let mockConfig: Config;
@@ -14,7 +14,7 @@ const mockInitialize = vi.fn();
 const mockExecute = vi.fn();
 const mockDestroy = vi.fn();
 
-vi.mock('../../../src/ssh/shell-session.js', () => ({
+vi.mock('../../../src/ssh/shell/session/shell-session.js', () => ({
   ShellSession: vi.fn().mockImplementation(() => ({
     initialize: mockInitialize,
     execute: mockExecute,
@@ -66,7 +66,7 @@ describe('execute - resolveStallTimeoutMs', () => {
   });
 
   async function setupConnectedSession() {
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;
     const connectPromise = session.connect();

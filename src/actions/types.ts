@@ -1,11 +1,11 @@
 import type { Config } from '../config/types.js';
-import type { ConnectionPool } from '../ssh/pool.js';
-import type { ForwardRegistry } from '../ssh/forward-registry.js';
-import type { RemoteForwardRegistry } from '../ssh/remote-forward-registry.js';
-import type { ShellRegistry } from '../ssh/shell-registry.js';
-import type { JobRegistry } from '../ssh/job-registry.js';
-import type { JobStore } from '../ssh/job-store.js';
-import { sanitizeError } from '../utils/sanitize.js';
+import type { ConnectionPool } from '../ssh/session/pool.js';
+import type { ForwardRegistry } from '../ssh/forward/forward-registry.js';
+import type { RemoteForwardRegistry } from '../ssh/forward/remote-forward-registry.js';
+import type { ShellRegistry } from '../ssh/shell/shell-registry.js';
+import type { JobRegistry } from '../ssh/job/job-registry.js';
+import type { JobStore } from '../ssh/job/job-store.js';
+import { sanitizeError } from '../output/redaction.js';
 
 /** Shared dependencies injected into every action. Built once per process. */
 export interface ActionDeps {

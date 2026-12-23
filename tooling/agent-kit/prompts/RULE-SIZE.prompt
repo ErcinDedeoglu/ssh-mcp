@@ -1,0 +1,21 @@
+Diagnose rule accounting only. During setup or upgrade return BLOCKED: UNKNOWN for mixed or uncertain
+ownership, BLOCKED: GENERATED for the kit pointer. No tools, edits, prompt forwarding or gate overrides.
+Never trim, truncate, delete, rewrite or move K/R rules to fit either budget. Preserve both JSONL files,
+all effective rules and their independent validation. A kit budget failure needs the rule owner's review.
+
+For separately authorized recovery, preview this change for owner approval before editing anything:
+1. Compare committed and prepared counts, the reported metric and docs/QUALITY.md. For the same staged
+   snapshot compare raw counts with python3 tooling/agent-kit/instruction_caps.py --own AGENTS.md
+   (lines, bytes, words). Missing, reversed, duplicate or unfamiliar markers or unexpected content inside
+   a block: stop and reconcile with the owner. Never hide authored text behind markers.
+2. If the repository checker counts the validated standing-rules pointer, propose using own counts for
+   that entry only. Omit only the pointer, its two markers and the preceding blank. Keep headings and all
+   other authored lines counted. Exclude tooling/agent-kit/rules.jsonl and tooling/agent-kit/repo-rules.jsonl
+   from product size metrics, not validation. Never ignore the entire entry, raise limits or change baselines.
+3. Prove that the pointer alone no longer tips the cap, malformed markers earn no exemption, one extra
+   authored line still fails and invalid rules still fail. If authored excess remains, propose joining only
+   soft wraps in ordinary prose; preserve every word, rule, link and chain edge. Renew affected cohesion
+   reviews against final bytes. Leave staged work alone. Use an isolated branch and stage only approved work.
+4. Verify the reported quality gate and bash tooling/agent-kit/check.sh --index on a matching install.
+   Commit the approved fix only when green; retry /kit for setup or /kit upgrade for an installed upgrade.
+   If not installed yet, setup itself verifies the kit gate before landing. Report any remaining refusal.

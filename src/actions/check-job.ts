@@ -1,7 +1,7 @@
-import type { Job } from '../ssh/job-registry.js';
-import { stripControlSequences } from '../ssh/shell-session.types.js';
+import type { Job } from '../ssh/job/job-registry.js';
+import { stripControlSequences } from '../ssh/shell/session/shell-output-parser.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
-import { DEFAULT_MAX_OUTPUT_LENGTH, truncateOutput } from '../utils/sanitize.js';
+import { DEFAULT_MAX_OUTPUT_LENGTH, truncateOutput } from '../output/truncation.js';
 
 export interface CheckJobInput {
   jobId: string;

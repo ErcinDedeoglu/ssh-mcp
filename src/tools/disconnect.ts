@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ConnectionPool } from '../ssh/pool.js';
-import { ShellRegistry } from '../ssh/shell-registry.js';
+import { ConnectionPool } from '../ssh/session/pool.js';
+import { ShellRegistry } from '../ssh/shell/shell-registry.js';
 import { disconnectServer } from '../actions/disconnect.js';
 import { partialDeps } from './deps.js';
 import { toMcpResponse } from './mcp-response.js';

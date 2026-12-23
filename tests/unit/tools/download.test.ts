@@ -48,7 +48,7 @@ describe('download', () => {
 
   it('downloads file via SFTP', async () => {
     const { registerDownloadTool } = await import('../../../src/tools/download.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -91,7 +91,7 @@ describe('download', () => {
 
   it('validates remote file size', async () => {
     const { registerDownloadTool } = await import('../../../src/tools/download.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;

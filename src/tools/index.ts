@@ -1,10 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Config } from '../config/types.js';
-import { ConnectionPool } from '../ssh/pool.js';
-import { ForwardRegistry } from '../ssh/forward-registry.js';
-import { RemoteForwardRegistry } from '../ssh/remote-forward-registry.js';
-import { ShellRegistry } from '../ssh/shell-registry.js';
-import { JobRegistry } from '../ssh/job-registry.js';
+import { ConnectionPool } from '../ssh/session/pool.js';
+import { ForwardRegistry } from '../ssh/forward/forward-registry.js';
+import { RemoteForwardRegistry } from '../ssh/forward/remote-forward-registry.js';
+import { ShellRegistry } from '../ssh/shell/shell-registry.js';
+import { JobRegistry } from '../ssh/job/job-registry.js';
 
 import { registerListServersTool } from './list-servers.js';
 import { registerDisconnectTool } from './disconnect.js';
@@ -23,7 +23,7 @@ import { registerCloseRemoteForwardTool } from './close-remote-forward.js';
 import { registerJumpConnectTool } from './jump-connect.js';
 import { registerGetConsoleHistoryTool } from './get-console-history.js';
 
-export { sanitizeError, sanitizePath } from '../utils/sanitize.js';
+export { sanitizeError, sanitizePath } from '../output/redaction.js';
 export { partialDeps } from './deps.js';
 
 export function registerAllTools(

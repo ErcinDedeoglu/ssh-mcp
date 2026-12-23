@@ -34,6 +34,9 @@ tears them down afterwards. Docker must be running.
 ## Ground rules
 
 - **200-line file limit** enforced by a custom ESLint rule - split files early.
+- Structure, naming and size rules are in [docs/QUALITY.md](docs/QUALITY.md). Commit hooks live in
+  `.githooks/`; turn them on in a new clone with `git config core.hooksPath .githooks`
+  (needs Python 3).
 - All imports use `.js` extensions (ES modules).
 - Every user-facing error goes through `sanitizeError()` - never leak credentials,
   home paths, or key material.

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { getConfigPath } from '../config/path.js';
 import { checkForUpdate } from './updater.js';
-import { packagePath } from '../utils/pkg-root.js';
+import { packagePath } from '../package/package-root.js';
 
 const AUTO_UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const AUTO_UPDATE_ENV = 'SSH_MCP_AUTO_UPDATE';

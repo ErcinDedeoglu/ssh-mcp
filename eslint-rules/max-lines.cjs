@@ -110,7 +110,7 @@ AI-FIRST NAMING & STRUCTURE RULES (VERY STRICT)
   - Then role folders if needed: validation/, mapping/, persistence/, providers/, io/, usecases/
   - Prefer shallow nesting; depth <= 3 under src/ unless unavoidable.
 
-- Each folder you create MUST include a tiny README.md (<= 25 lines) explaining:
+- Read docs/QUALITY.md first; it wins over this prompt. Update the Map in the nearest AGENTS.md (no per-folder README.md), stating:
   - what belongs here,
   - allowed dependencies in/out,
   - common entry points.
@@ -161,7 +161,7 @@ OUTPUT FORMAT (STRICT ORDER)
 4) New folder/file tree (explicit names).
 5) Dependency direction rules (bullets).
 6) Step-by-step refactor plan.
-7) Full contents of EACH new/modified file (complete). Include README.md for each new folder.
+7) Full contents of EACH new/modified file (complete).
 8) Verification:
    - line count per produced file (exact total lines)
    - confirm "public API preserved"

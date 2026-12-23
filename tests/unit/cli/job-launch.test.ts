@@ -10,7 +10,7 @@ vi.mock('node:child_process', () => ({
 }));
 
 const { launchBackgroundJob } = await import('../../../src/cli/job-launch.js');
-const { JobStore } = await import('../../../src/ssh/job-store.js');
+const { JobStore } = await import('../../../src/ssh/job/job-store.js');
 
 describe('launchBackgroundJob', () => {
   let dir: string;

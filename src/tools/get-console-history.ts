@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ShellRegistry } from '../ssh/shell-registry.js';
+import { ShellRegistry } from '../ssh/shell/shell-registry.js';
 import { getConsoleHistory } from '../actions/get-console-history.js';
 import { partialDeps } from './deps.js';
 import { toMcpResponse } from './mcp-response.js';

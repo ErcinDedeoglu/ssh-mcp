@@ -1,0 +1,8 @@
+[
+  {"id":"rule-files","when":"Product metrics count a K/R rule file","roles":["kit-upgrade-worker"],"file":"RULE-FILES.prompt"},
+  {"id":"source-size","when":"Handwritten code exceeds a size limit","roles":["kit-upgrade-worker"],"file":"SOURCE-SIZE.prompt"},
+  {"id":"baseline-size","when":"An approved size baseline ratchet refuses growth","roles":["kit-upgrade-worker"],"file":"BASELINE-SIZE.prompt"},
+  {"id":"rule-size","when":"A host size gate counts standing rules or their pointer, or accounting is uncertain","roles":["kit-upgrade-worker"],"file":"RULE-SIZE.prompt"},
+  {"id":"generated-size","when":"A size gate names generated or kit-owned output","roles":["kit-upgrade-worker"],"file":"GENERATED-SIZE.prompt"},
+  {"id":"size-debt","when":"Authored content exceeds its budget or ownership is unclear","roles":["kit-upgrade-worker"],"file":"SIZE-DEBT.prompt"}
+]

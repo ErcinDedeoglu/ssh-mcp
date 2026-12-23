@@ -1,4 +1,4 @@
-import { createRemoteForward } from '../ssh/remote-forward.js';
+import { createRemoteForward } from '../ssh/forward/remote-forward.js';
 import { ensureConnected, connectionFailure } from './ensure-connected.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 

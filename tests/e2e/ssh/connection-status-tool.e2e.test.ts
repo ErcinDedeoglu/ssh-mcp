@@ -8,7 +8,7 @@ import {
   loadTestConfigFull,
   getShardConfigPath,
 } from './ssh.setup.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
 import type { Config } from '../../../src/config/types.js';
 
 describe.skipIf(!isDockerRunning())('E2E connection_status Tool', () => {

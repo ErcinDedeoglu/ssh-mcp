@@ -1,0 +1,8 @@
+{"_comment": "This repository's standing rules, beside the kit's (rules.jsonl, which init rewrites; never edit that one)."}
+{"_comment": "One JSON object per line. A line whose keys all start with _ is a note or an inactive example, like these."}
+{"_comment": "A rule of this repository's own: {\"id\": \"R1\", \"rule\": \"one line of text\"}. Ids are R1, R2, ...; never reuse one."}
+{"_comment": "A person approves each new rule, and each change to one, before it goes in. An agent proposes; it never adds a rule on its own."}
+{"_comment": "To change a kit rule's text here, add a line with its id: {\"id\": \"K4\", \"rule\": \"...\"}. Delete the line to take the kit's text again."}
+{"_comment": "To stop a rule of your own, keep its line as {\"id\": \"R1\", \"retired\": true}: sessions are told to stop following it. A kit rule is retired by the kit only."}
+{"_comment": "After each edit run `python3 tooling/agent-kit/standing_rules.py render`: it writes AGENTS.md's agent-kit:rules block. check.sh fails while the block and the files disagree."}
+{"_example": {"id": "R1", "rule": "Run the product's own test command before every push."}}

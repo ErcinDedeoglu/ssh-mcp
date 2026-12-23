@@ -1,6 +1,6 @@
 import type { Command } from 'commander';
 import { readFileSync } from 'node:fs';
-import { packagePath } from '../../utils/pkg-root.js';
+import { packagePath } from '../../package/package-root.js';
 
 export function skillFilePath(): string {
   return packagePath('skills', 'ssh-mcp-cli', 'SKILL.md');

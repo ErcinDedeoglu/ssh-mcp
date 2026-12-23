@@ -36,7 +36,7 @@ renameSync('dist/.bundle-body.js', 'dist/index.js');
 
 // Single-file bundle: drop the tsc module tree and stale type declarations
 // (the CLI is the public surface; no subpath API is promised)
-for (const dir of ['cli', 'actions', 'tools', 'ssh', 'config', 'utils']) {
+for (const dir of ['cli', 'actions', 'tools', 'ssh', 'config', 'output', 'package']) {
   rmSync(`dist/${dir}`, { recursive: true, force: true });
 }
 for (const file of [

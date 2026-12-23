@@ -5,7 +5,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getMockClient, clearInstances, type MockClientType } from './_fixtures/mock-client.js';
 import { createMockServer } from './_fixtures/mock-server.js';
 import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 
@@ -45,7 +45,7 @@ describe('disconnect', () => {
 
   it('disconnects and removes from pool', async () => {
     const { registerDisconnectTool } = await import('../../../src/tools/disconnect.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;

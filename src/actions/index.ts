@@ -11,7 +11,7 @@ export {
   type EnsureConnectedFailure,
   type EnsureConnectedDeps,
 } from './ensure-connected.js';
-export { getOrCreateShell, resolveTimeoutMs, resolveStallTimeoutMs } from './shell-helpers.js';
+export { getOrCreateShell, resolveTimeoutMs, resolveStallTimeoutMs } from './shell-acquisition.js';
 
 export { listServers, type ServerInfo } from './list-servers.js';
 export { executeCommand, type ExecuteInput, type ExecuteResult } from './execute.js';
@@ -51,4 +51,4 @@ export {
   type GetConsoleHistoryResult,
 } from './get-console-history.js';
 
-export { JobStore, type JobMeta } from '../ssh/job-store.js';
+export { JobStore, type JobMeta } from '../ssh/job/job-store.js';

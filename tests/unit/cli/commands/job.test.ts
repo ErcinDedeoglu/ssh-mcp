@@ -18,7 +18,7 @@ vi.mock('../../../../src/cli/context.js', () => ({
 const { registerJobCommand } = await import('../../../../src/cli/commands/job.js');
 const { captureConsole, runCapturingExit, ok, fail } =
   await import('../_fixtures/cli-command.helpers.js');
-const { JobStore } = await import('../../../../src/ssh/job-store.js');
+const { JobStore } = await import('../../../../src/ssh/job/job-store.js');
 
 const DEPS = Symbol('deps');
 

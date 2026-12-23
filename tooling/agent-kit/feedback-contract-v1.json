@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skills-feedback.modelbouncer.com/v1/contract",
+  "title": "Skill feedback report, contract v1",
+  "description": "One report from a repository that uses a skill. POST it as JSON to /v1/reports with the header X-Feedback-Key, at most 512 KiB. A report may carry everything that helps: repository and organisation names, remote URLs, paths, people, emails, machine details, code, diffs, full command output and crash messages. Only secrets are refused, anywhere in it: private keys, tokens, API keys and JWTs. Reports with the same skill, kind, version and title land in one issue; profiles with the same skill and title land in one issue whatever their version. Every report valid under the first edition of contract v1 is still valid: limits only grew and `attachments` is optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "skill",
+    "version",
+    "kind",
+    "title",
+    "install"
+  ],
+  "properties": {
+    "contract": {
+      "const": 1,
+      "description": "The contract version, always 1 here."
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+      "description": "The skill the report is about, any skill name."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,31}$",
+      "description": "The skill's version in the reporting repository."
+    },
+    "kind": {
+      "enum": [
+        "install",
+        "upgrade",
+        "run",
+        "failure",
+        "challenge",
+        "note",
+        "profile"
+      ],
+      "description": "install, upgrade or run: a key moment; failure: the same refusal repeated; challenge: an obstacle a skill put in an agent's way; note: a report someone asked to send; profile: a repository's profile, titled \"repo profile: <owner>/<repo>\", its headline values in facts and its profile.json and understanding.md in attachments, no challenge needed."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120,
+      "description": "What happened, in one line. Built from categories, never counts, so the same event groups together."
+    },
+    "install": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "A random id the client keeps per clone. It identifies no repository or person."
+    },
+    "facts": {
+      "type": "object",
+      "maxProperties": 40,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,39}$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "integer",
+          "boolean"
+        ],
+        "maxLength": 2000
+      },
+      "description": "Values taken from the repository's records, such as counts, statuses and categories."
+    },
+    "challenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "what"
+      ],
+      "properties": {
+        "what": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "description": "What got in the way, or what the report says."
+        },
+        "expected": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "What the skill should have let happen."
+        },
+        "tried": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "What was tried."
+        },
+        "said": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "What the skill printed, verbatim and in full: a refusal, a hook's message, a crash. Secrets are refused here as everywhere."
+        },
+        "rule": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "The gate, guard or skill rule involved, if any."
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where the report came from, filled in by the client and best effort: a value it cannot read is left out. The issue's header line and context table are built from it. Secrets are refused here too.",
+      "properties": {
+        "harness": {
+          "type": "object",
+          "maxProperties": 30,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "maxLength": 2000
+          },
+          "description": "The agent harness the report came from: name (claude-code, opencode, codex, ...), version, model, provider, effort, entrypoint, session, and how it was detected."
+        },
+        "system": {
+          "type": "object",
+          "maxProperties": 30,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "maxLength": 2000
+          },
+          "description": "The machine: OS and version, architecture, CPU, memory, hostname, user, shell, terminal, locale, time zone, tool versions, CI or container."
+        },
+        "workspace": {
+          "type": "object",
+          "maxProperties": 30,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "maxLength": 2000
+          },
+          "description": "The repository: path, remote URL without credentials, owner/name, branch, commit, whether it is a linked worktree."
+        },
+        "person": {
+          "type": "object",
+          "maxProperties": 30,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "maxLength": 2000
+          },
+          "description": "The git user: name and email."
+        },
+        "skills": {
+          "type": "object",
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "maxLength": 32
+          },
+          "description": "Installed skill versions by skill name."
+        }
+      }
+    },
+    "attachments": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "text"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "What the attachment is, such as a file name: hook.log, fix.diff, gate.py."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "The attachment's text, verbatim: code, a diff, a log, a patch, full command output."
+          }
+        }
+      },
+      "description": "Longer texts that help: code, diffs, logs, patches. Each is shown verbatim in its own folded block; what does not fit in the issue goes on in comments on it, in order."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "challenge"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "challenge"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "note"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "challenge"
+        ]
+      }
+    }
+  ]
+}

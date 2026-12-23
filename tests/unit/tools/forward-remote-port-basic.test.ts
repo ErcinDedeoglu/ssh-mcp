@@ -5,7 +5,7 @@ import type { Config } from '../../../src/config/types.js';
 import { getMockClient, clearInstances, type MockClientType } from './_fixtures/mock-client.js';
 import { createMockServer } from './_fixtures/mock-server.js';
 import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
-import { RemoteForwardRegistry } from '../../../src/ssh/remote-forward-registry.js';
+import { RemoteForwardRegistry } from '../../../src/ssh/forward/remote-forward-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 let mockConfig: Config;
@@ -61,7 +61,7 @@ describe('forward_remote_port - basic', () => {
   it('creates remote port forward for connected server', async () => {
     const { registerForwardRemotePortTool } =
       await import('../../../src/tools/forward-remote-port.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as ExtendedMockClient;
@@ -128,7 +128,7 @@ describe('forward_remote_port - basic', () => {
   it('uses auto-assigned port when remotePort is 0', async () => {
     const { registerForwardRemotePortTool } =
       await import('../../../src/tools/forward-remote-port.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as ExtendedMockClient;
@@ -164,7 +164,7 @@ describe('forward_remote_port - basic', () => {
   it('uses default remote host when not specified', async () => {
     const { registerForwardRemotePortTool } =
       await import('../../../src/tools/forward-remote-port.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as ExtendedMockClient;

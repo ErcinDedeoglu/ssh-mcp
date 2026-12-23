@@ -5,7 +5,7 @@ import {
   SessionKeeper,
   type TestContext,
 } from './ssh.setup.js';
-import { ShellSession } from '../../../src/ssh/shell-session.js';
+import { ShellSession } from '../../../src/ssh/shell/session/shell-session.js';
 
 describe.skipIf(!isDockerRunning())('E2E Console History - Basic Recording', () => {
   let ctx: TestContext;

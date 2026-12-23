@@ -1,10 +1,10 @@
 import type { Config, ServerConfig } from '../config/types.js';
 import { loadConfig } from '../config/loader.js';
-import { ConnectionPool } from '../ssh/pool.js';
-import { ForwardRegistry } from '../ssh/forward-registry.js';
-import { RemoteForwardRegistry } from '../ssh/remote-forward-registry.js';
-import { SessionKeeper } from '../ssh/session.js';
-import { sanitizeError } from '../utils/sanitize.js';
+import { ConnectionPool } from '../ssh/session/pool.js';
+import { ForwardRegistry } from '../ssh/forward/forward-registry.js';
+import { RemoteForwardRegistry } from '../ssh/forward/remote-forward-registry.js';
+import { SessionKeeper } from '../ssh/session/session.js';
+import { sanitizeError } from '../output/redaction.js';
 import type { ActionOutcome } from './types.js';
 
 export interface ConnectionErrorInfo {

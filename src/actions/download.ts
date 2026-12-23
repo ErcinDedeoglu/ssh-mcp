@@ -1,5 +1,5 @@
-import { FileTransfer } from '../ssh/sftp.js';
-import { sanitizePath } from '../utils/sanitize.js';
+import { FileTransfer } from '../ssh/transfer/sftp.js';
+import { sanitizePath } from '../output/redaction.js';
 import { ensureConnected, connectionFailure } from './ensure-connected.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 

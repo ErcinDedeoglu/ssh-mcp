@@ -7,7 +7,7 @@ import {
   type TestContext,
   type ServerConfig,
 } from './ssh.setup.js';
-import { createJumpStream } from '../../../src/ssh/jump-stream.js';
+import { createJumpStream } from '../../../src/ssh/session/jump-stream.js';
 
 describe.skipIf(!isDockerRunning())('E2E Jump Host Connection Tests', () => {
   let ctx: TestContext;

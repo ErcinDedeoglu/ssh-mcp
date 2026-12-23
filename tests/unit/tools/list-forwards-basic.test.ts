@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Server as NetServer } from 'node:net';
 import { createMockServer } from './_fixtures/mock-server.js';
-import { ForwardRegistry, type ActiveForward } from '../../../src/ssh/forward-registry.js';
-import { RemoteForwardRegistry } from '../../../src/ssh/remote-forward-registry.js';
+import { ForwardRegistry, type ActiveForward } from '../../../src/ssh/forward/forward-registry.js';
+import { RemoteForwardRegistry } from '../../../src/ssh/forward/remote-forward-registry.js';
 
 function createMockNetServer(): NetServer {
   return { close: vi.fn() } as unknown as NetServer;

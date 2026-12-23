@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { getMockClient, clearInstances, type MockClientType } from './_fixtures/mock-client.js';
 import { createMockServer } from './_fixtures/mock-server.js';
 import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 const mockNetServers: EventEmitter[] = [];
@@ -77,7 +77,7 @@ describe('forward_port - basic', () => {
 
   it('creates port forward for connected server', async () => {
     const { registerForwardPortTool } = await import('../../../src/tools/forward-port.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -165,7 +165,7 @@ describe('forward_port - basic', () => {
 
   it('uses default local host and port when not specified', async () => {
     const { registerForwardPortTool } = await import('../../../src/tools/forward-port.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;

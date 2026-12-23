@@ -54,7 +54,7 @@ describe('connection_status', () => {
   it('returns health status for connected server', async () => {
     const { registerConnectionStatusTool } =
       await import('../../../src/tools/connection-status.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -104,7 +104,7 @@ describe('connection_status', () => {
   it('includes reconnect attempt when reconnecting', async () => {
     const { registerConnectionStatusTool } =
       await import('../../../src/tools/connection-status.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig, { baseReconnectDelayMs: 10 });
     const mockClient = getMockClient(mockInstances) as MockClientType;

@@ -1,0 +1,15 @@
+During setup or upgrade diagnose only; no tools, edits or prompt forwarding. Reply BLOCKED: PRODUCT for confirmed
+authored debt or BLOCKED: UNKNOWN if uncertain. Never trim, truncate, delete, rewrite or move K/R rules or change
+their files. No gate bypasses, new exclusions or raised thresholds.
+
+For separately authorized work only:
+1. Locate the approved entry in quality/size-baseline.json. Verify its path, class and lines, bytes and words
+   against the adoption revision, previous snapshot and refused index. If approval is missing, stop. Never add,
+   restore, inflate, regenerate or clear the baseline to pass. Check managed accounting before treating growth
+   as authored debt. Refer generated output to the generator owner.
+2. Preview removing just the regrowth through lossless prose reflow or extracting an independent code concern.
+   Preserve behavior, rule validation and links. Obtain owner approval before any edits. Work in isolation;
+   leave unrelated staged work alone. Shrink an existing entry only to verified counts; retire only when compliant.
+3. Prove regrowth still fails. Run focused tests and renew applicable cohesion reviews. Run the reported quality
+   gate and bash tooling/agent-kit/check.sh --index. Commit only approved green changes; report remaining debt.
+   Retry /kit for setup (it runs the kit gate before installation) or /kit upgrade for upgrade.

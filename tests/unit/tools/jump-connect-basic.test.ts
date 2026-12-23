@@ -3,9 +3,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ClientChannel } from 'ssh2';
 import { createMockServer } from './_fixtures/mock-server.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
-import { RemoteForwardRegistry } from '../../../src/ssh/remote-forward-registry.js';
-import { ConnectionPool } from '../../../src/ssh/pool.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
+import { RemoteForwardRegistry } from '../../../src/ssh/forward/remote-forward-registry.js';
+import { ConnectionPool } from '../../../src/ssh/session/pool.js';
 import type { Config, ServerConfig } from '../../../src/config/types.js';
 
 const mockInstances: EventEmitter[] = [];
@@ -84,7 +84,7 @@ describe('jump_connect - basic', () => {
 
   it('connects to target through jump host', async () => {
     const { registerJumpConnectTool } = await import('../../../src/tools/jump-connect.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const jumpSession = new SessionKeeper(jumpServerConfig);
     const jumpMockClient = getMockClient(0);

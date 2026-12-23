@@ -6,8 +6,11 @@ import {
   SessionKeeper,
   type TestContext,
 } from './ssh.setup.js';
-import { createLocalForward, type LocalForwardConfig } from '../../../src/ssh/local-forward.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
+import {
+  createLocalForward,
+  type LocalForwardConfig,
+} from '../../../src/ssh/forward/local-forward.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
 
 export {
   net,

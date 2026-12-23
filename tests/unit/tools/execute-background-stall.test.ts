@@ -5,8 +5,8 @@ import type { Config } from '../../../src/config/types.js';
 import { getMockClient, clearInstances, type MockClientType } from './_fixtures/mock-client.js';
 import { createMockServer } from './_fixtures/mock-server.js';
 import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
-import { JobRegistry } from '../../../src/ssh/job-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
+import { JobRegistry } from '../../../src/ssh/job/job-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 let mockConfig: Config;
@@ -41,7 +41,7 @@ vi.mock('node:fs', () => ({
 vi.mock('../../../src/config/loader.js', () => ({
   loadConfig: () => JSON.parse(JSON.stringify(mockConfig)),
 }));
-vi.mock('../../../src/ssh/shell-session.js', () => ({
+vi.mock('../../../src/ssh/shell/session/shell-session.js', () => ({
   ShellSession: vi.fn().mockImplementation(() => ({
     initialize: mockInitialize,
     execute: mockExecute,
@@ -50,10 +50,10 @@ vi.mock('../../../src/ssh/shell-session.js', () => ({
   })),
 }));
 
-async function createConnectedSession(
-  ctx: TestContext,
-): Promise<{ session: InstanceType<typeof import('../../../src/ssh/session.js').SessionKeeper> }> {
-  const { SessionKeeper } = await import('../../../src/ssh/session.js');
+async function createConnectedSession(ctx: TestContext): Promise<{
+  session: InstanceType<typeof import('../../../src/ssh/session/session.js').SessionKeeper>;
+}> {
+  const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
   const session = new SessionKeeper(ctx.serverConfig);
   const mockClient = getMockClient(mockInstances) as MockClientType;
   const connectPromise = session.connect();

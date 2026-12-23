@@ -1,5 +1,5 @@
-import { SessionKeeper } from '../ssh/session.js';
-import { createJumpStream } from '../ssh/jump-stream.js';
+import { SessionKeeper } from '../ssh/session/session.js';
+import { createJumpStream } from '../ssh/session/jump-stream.js';
 import { ensureConnected, connectionFailure, refreshConfig } from './ensure-connected.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 

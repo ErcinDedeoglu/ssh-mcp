@@ -1,0 +1,18 @@
+{
+  "reviews": [
+    {
+      "path": "README.md",
+      "artifact_class": "Handwritten docs",
+      "sha256": "7dff1e4b15e088c4fa028f21bd7629dc06d02f46f84304e0c16abf3ff1955e6e",
+      "concern": "User guide for the published npm package",
+      "rationale": "npm shows this file as the package page and the tarball ships no docs/ folder, so moving configuration or tool reference out would leave npm users without them. It is close to the 600-line maximum: the next large topic needs its own document."
+    },
+    {
+      "path": "docs/SSH_MCP_RESEARCH.md",
+      "artifact_class": "Handwritten docs",
+      "sha256": "243b159ac5b4d78b36761655d0ce0a899201bc6251cdb8029654ffa07f95d2f0",
+      "concern": "Dated survey of other SSH MCP servers (January 2026)",
+      "rationale": "A closed, dated research record: the summary table, per-project entries, gaps and references cite each other by number. Splitting it would scatter one comparison, and nobody extends it."
+    }
+  ]
+}

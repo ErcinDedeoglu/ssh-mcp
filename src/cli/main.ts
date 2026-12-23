@@ -9,7 +9,7 @@ import { registerUpdateCommand, notifyUpdate } from './commands/update.js';
 import { registerSkillCommand } from './commands/skill.js';
 import { maybeAutoUpdate, shouldSkipAutoUpdate } from './auto-update.js';
 import { runJob } from './job-runner.js';
-import { packagePath } from '../utils/pkg-root.js';
+import { packagePath } from '../package/package-root.js';
 
 function resolveVersion(): string {
   try {

@@ -1,33 +1,22 @@
 # tests/e2e/ssh/AGENTS.md
 
-<!-- See root AGENTS.md for project overview -->
+## Chain
+
+- Up: `../../../AGENTS.md`
+- Down: (none)
 
 ## Overview
 
 E2E test suite for SSH functionality. Requires Docker. ~40 test files + setup modules.
 
-## Structure
+## Support files
 
-| File                               | Purpose                                                                              |
-| ---------------------------------- | ------------------------------------------------------------------------------------ |
-| `../global-setup.ts`               | Vitest globalSetup: Docker lifecycle per shard, port injection                       |
-| `../vitest.d.ts`                   | TypeScript types for Vitest provide/inject (ProvidedContext)                         |
-| `ssh.setup.ts`                     | Shared utilities: loadTestConfig, isDockerRunning, executeCommand, createTestContext |
-| `port-forward.setup.ts`            | Port forwarding test setup and TCP helpers                                           |
-| `remote-forward.setup.ts`          | Remote forwarding test setup and local TCP server                                    |
-| `connection.e2e.test.ts`           | Connection establishment, key-based auth, pool management                            |
-| `command-execution.e2e.test.ts`    | Command exec, concurrent commands, timeouts                                          |
-| `file-transfer.e2e.test.ts`        | SFTP upload/download, size limits                                                    |
-| `file-transfer-binary.e2e.test.ts` | Binary files, unicode filenames, special content                                     |
-| `unicode-output.e2e.test.ts`       | Unicode in output, large output handling                                             |
-| `session-lifecycle.e2e.test.ts`    | Keep-alive, idle timeout, auto-reconnection                                          |
-| `concurrency-stress.e2e.test.ts`   | High concurrency, stress tests                                                       |
-| `edge-cases.e2e.test.ts`           | Permission errors, long commands, edge cases                                         |
-| `port-forward*.e2e.test.ts`        | Local port forwarding tests                                                          |
-| `remote-forward*.e2e.test.ts`      | Remote port forwarding tests                                                         |
-| `jump-connect*.e2e.test.ts`        | Jump host / bastion connection tests                                                 |
-| `shell-session*.e2e.test.ts`       | Persistent shell session tests                                                       |
-| `console-history*.e2e.test.ts`     | Command history retrieval tests                                                      |
+| File | Purpose |
+|------|---------|
+| `../global-setup.ts` | Docker lifecycle per shard, port injection |
+| `ssh.setup.ts` | `createTestContext`, `isDockerRunning`, `executeCommand`, `getShardPorts` |
+| `port-forward.setup.ts`, `remote-forward.setup.ts` | Forwarding setup and TCP servers |
+| `cli.helpers.ts` | Runs the built CLI |
 
 ## Test Context Pattern
 
@@ -78,20 +67,9 @@ bun run test:e2e:run          # Run tests (assumes Docker running)
 bun run test:e2e:down         # Stop Docker containers
 ```
 
-### Parallel Execution Architecture
+### Shards
 
-Parallel E2E tests use isolated Docker environments per shard:
-
-```
-┌─────────────────────────────────────────────────────────┐
-│              run-e2e-parallel.sh                         │
-├─────────────────────────────────────────────────────────┤
-│ 1. Start N Docker envs (ssh-mcp-e2e-0, ssh-mcp-e2e-1)   │
-│ 2. Wait for all containers healthy                      │
-│ 3. Run N vitest processes in parallel                   │
-│ 4. Cleanup all Docker envs                              │
-└─────────────────────────────────────────────────────────┘
-```
+`scripts/run-e2e-parallel.sh` gives each shard its own Compose project (`ssh-mcp-e2e-<n>`) and ports.
 
 Port allocation per shard:
 

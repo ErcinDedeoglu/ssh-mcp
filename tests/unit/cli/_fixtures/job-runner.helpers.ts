@@ -3,8 +3,8 @@
  */
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { JobStore } from '../../../../src/ssh/job-store.js';
-import { ShellRegistry } from '../../../../src/ssh/shell-registry.js';
+import { JobStore } from '../../../../src/ssh/job/job-store.js';
+import { ShellRegistry } from '../../../../src/ssh/shell/shell-registry.js';
 
 export interface FakeDeps {
   config: { servers: unknown[] };

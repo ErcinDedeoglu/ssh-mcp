@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Internal: `src/ssh` is grouped into session, shell, forward, job and transfer; `src/utils` became
+  `src/output` and `src/package`. No change to tools, commands or responses
+- Commit hooks moved from Husky and lint-staged to `.githooks/`
+- docs/SECURITY.md now lists the protections that are not implemented, SSH host key
+  verification among them
 - Project configs (.ssh-mcp.json) may be git-tracked: permission check
   relaxes to no group/other WRITE (0644 after checkout is fine);
   central config still requires 0600

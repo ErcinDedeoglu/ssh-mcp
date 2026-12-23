@@ -7,7 +7,7 @@ import { createTestContext, type TestContext } from './_fixtures/test-setup.js';
 import {
   RemoteForwardRegistry,
   type ActiveRemoteForward,
-} from '../../../src/ssh/remote-forward-registry.js';
+} from '../../../src/ssh/forward/remote-forward-registry.js';
 
 const mockInstances: EventEmitter[] = [];
 
@@ -73,7 +73,7 @@ describe('close_remote_forward - basic', () => {
   it('closes existing remote forward', async () => {
     const { registerCloseRemoteForwardTool } =
       await import('../../../src/tools/close-remote-forward.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = mockInstances[0] as EventEmitter & { unforwardIn: ReturnType<typeof vi.fn> };
@@ -124,7 +124,7 @@ describe('close_remote_forward - basic', () => {
   it('uses default remote host when not specified', async () => {
     const { registerCloseRemoteForwardTool } =
       await import('../../../src/tools/close-remote-forward.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = mockInstances[0] as EventEmitter & { unforwardIn: ReturnType<typeof vi.fn> };

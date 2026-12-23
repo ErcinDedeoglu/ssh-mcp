@@ -1,6 +1,13 @@
 # src/tools/AGENTS.md
 
-<!-- See root AGENTS.md for project overview -->
+## Chain
+
+- Up: `../AGENTS.md`
+- Down: (none)
+
+## When to add a tool
+
+`execute` is the primary tool. Add a dedicated tool only when a shell command cannot do the job: SSH session state (`disconnect`, `connection_status`), SFTP transfers, port forwarding, jump hosts.
 
 ## Overview
 
@@ -25,7 +32,7 @@
 | `close_remote_forward` | close-remote-forward.ts | serverId, remotePort, remoteHost?                        | No           |
 | `list_forwards`        | list-forwards.ts        | serverId?                                                | No           |
 
-Note: `ensure-connected.ts` and `utils.ts` are **re-export shims** (logic lives in `src/actions/` and `src/utils/`), `deps.ts` provides `partialDeps()`, `mcp-response.ts` provides `toMcpResponse()`.
+Note: `ensure-connected.ts` is a **re-export shim** (logic lives in `src/actions/`), `deps.ts` provides `partialDeps()`, `mcp-response.ts` provides `toMcpResponse()`.
 
 ## Adding a New Tool
 

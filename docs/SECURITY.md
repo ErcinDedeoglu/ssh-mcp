@@ -4,6 +4,16 @@
 
 This document outlines the security model, threat considerations, and best practices for the SSH MCP server.
 
+## Not implemented
+
+Do not rely on these. They are tracked in [TODO.md](TODO.md).
+
+- **SSH host key verification**: ssh2 gets no host verifier, so an unknown or changed host key is accepted. A network attacker could impersonate a server. Use trusted networks or a VPN.
+- **Pool limits**: `maxConnections` and `reuseConnections` pass config validation but nothing reads them.
+- **Client isolation**: the server has one connection pool per process.
+- **Audit logging**: connections and commands are not logged.
+- **Command restrictions**: any command the SSH user may run will run.
+
 ## Threat Model
 
 ### Assets Protected
@@ -77,10 +87,9 @@ Example:
 
 ### Credential Lifecycle
 
-1. **Loading**: Read config file once at startup, validate permissions
-2. **Runtime**: Keep credentials in memory only, never write to disk
-3. **Shutdown**: Clear credential objects from memory
-4. **Rotation**: Restart server after updating credentials in config
+1. **Loading**: The config is read at startup and on later reloads (`list_servers`, reconnects); permissions are checked on each load
+2. **Runtime**: Credentials stay in process memory; they are not actively wiped
+3. **Rotation**: Edit the config, then restart the server so open connections use the new credentials
 
 ## Error Sanitization Rules
 
@@ -168,78 +177,26 @@ Timestamp: 2026-01-28T17:45:00Z
 }
 ```
 
-## Connection Pooling Security
-
-### Pool Isolation
-- **Rule**: Each MCP client session MUST have isolated connection pools
-- **Rationale**: Prevents one client from reusing another client's authenticated sessions
-
-### Pool Limits
-- **maxConnections**: 1-10 per server (default: 3)
-- **Purpose**: Prevent resource exhaustion attacks
-- **Security impact**: Limits blast radius of compromised credentials
-
-### Connection Reuse
-- **reuseConnections**: true (default)
-- **Security consideration**: Reused connections MUST verify client identity before each command
-- **Cleanup**: Close all pooled connections on MCP client disconnect
-
 ## Network Security
 
 ### Transport Layer
-- **MCP communication**: Stdio (local process) or HTTP (localhost only)
+- **MCP communication**: Stdio (local process) only
 - **SSH communication**: Encrypted via SSH protocol (port 22 or custom)
-- **Recommendation**: Never expose MCP server HTTP endpoint to public networks
-
-### SSH Host Verification
-- **MUST implement**: SSH host key verification
-- **MUST reject**: Unknown or changed host keys (prevent MITM attacks)
-- **Configuration**: Use `~/.ssh/known_hosts` or strict host key checking
-
-## Audit Logging
-
-### Log These Events
-- ✅ Connection attempts (success/failure)
-- ✅ Command executions (sanitized commands only)
-- ✅ Authentication method used
-- ✅ Timeout events
-- ✅ Configuration reloads
-
-### DO NOT Log
-- ❌ Passwords
-- ❌ Private keys
-- ❌ Passphrases
-- ❌ Full file paths with usernames
-- ❌ Command output containing sensitive data
-
-### Log Format
-
-```json
-{
-  "timestamp": "2026-01-28T17:45:00Z",
-  "level": "info",
-  "event": "ssh_connection",
-  "serverId": "prod-web-01",
-  "authMethod": "privateKey",
-  "result": "success",
-  "duration": 1.2
-}
-```
 
 ## Incident Response
 
 ### Credential Compromise
 1. **Immediate**: Revoke compromised SSH keys on all servers
 2. **Rotate**: Generate new SSH keys with different passphrases
-3. **Audit**: Review logs for unauthorized access
+3. **Audit**: Review the SSH logs on each server (ssh-mcp keeps none)
 4. **Update**: Deploy new config with rotated credentials
 5. **Restart**: Restart MCP server to clear old credentials from memory
 
 ### Unauthorized Access Detected
 1. **Isolate**: Disconnect affected server from config
-2. **Investigate**: Review audit logs for attack patterns
+2. **Investigate**: Review the SSH logs on the server
 3. **Remediate**: Patch vulnerabilities, rotate credentials
-4. **Monitor**: Increase logging verbosity temporarily
+4. **Monitor**: Increase sshd log verbosity temporarily
 
 ## Compliance Checklist
 
@@ -248,9 +205,6 @@ Timestamp: 2026-01-28T17:45:00Z
 - [ ] No credentials in log files
 - [ ] Error messages sanitized (no passwords/keys)
 - [ ] Timeouts configured (connection, command, idle)
-- [ ] SSH host key verification enabled
-- [ ] Connection pools isolated per MCP client
-- [ ] Audit logging enabled
 - [ ] Incident response plan documented
 
 ## References

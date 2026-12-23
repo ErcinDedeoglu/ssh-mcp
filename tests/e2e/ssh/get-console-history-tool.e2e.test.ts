@@ -8,9 +8,9 @@ import {
   loadTestConfigFull,
   getShardConfigPath,
 } from './ssh.setup.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
-import { ShellSession } from '../../../src/ssh/shell-session.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
+import { ShellSession } from '../../../src/ssh/shell/session/shell-session.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
 import type { Config } from '../../../src/config/types.js';
 
 describe.skipIf(!isDockerRunning())('E2E get_console_history Tool', () => {

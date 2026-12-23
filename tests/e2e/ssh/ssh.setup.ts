@@ -1,15 +1,15 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execSync } from 'node:child_process';
-import { SessionKeeper } from '../../../src/ssh/session.js';
-import { FileTransfer } from '../../../src/ssh/sftp.js';
-import { ConnectionPool } from '../../../src/ssh/pool.js';
+import { SessionKeeper } from '../../../src/ssh/session/session.js';
+import { FileTransfer } from '../../../src/ssh/transfer/sftp.js';
+import { ConnectionPool } from '../../../src/ssh/session/pool.js';
 import type { ServerConfig } from '../../../src/config/types.js';
 import type { Client } from 'ssh2';
 
 export { SessionKeeper, FileTransfer, ConnectionPool };
 export type { ServerConfig };
-export { MAX_FILE_SIZE } from '../../../src/ssh/sftp.js';
+export { MAX_FILE_SIZE } from '../../../src/ssh/transfer/sftp.js';
 export type { PasswordAuth, PrivateKeyAuth } from '../../../src/config/types.js';
 
 import type { Config } from '../../../src/config/types.js';

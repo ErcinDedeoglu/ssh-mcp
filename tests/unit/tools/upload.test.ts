@@ -48,7 +48,7 @@ describe('upload', () => {
 
   it('uploads file via SFTP', async () => {
     const { registerUploadTool } = await import('../../../src/tools/upload.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -94,7 +94,7 @@ describe('upload', () => {
     });
 
     const { registerUploadTool } = await import('../../../src/tools/upload.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;

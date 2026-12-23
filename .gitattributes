@@ -1,0 +1,7 @@
+# agent-kit:merge:begin
+# Daily logs are append-only evidence, one file per work stream: union keeps
+# both sides. `python3 tooling/agent-kit/daily.py repair` splits fused context blocks.
+memory/daily/** merge=union
+# An instruction file always merges as normal text, even inside the folders above.
+AGENTS.md !merge
+# agent-kit:merge:end

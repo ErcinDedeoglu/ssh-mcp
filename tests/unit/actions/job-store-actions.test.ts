@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { checkJob } from '../../../src/actions/check-job.js';
 import { cancelJob } from '../../../src/actions/cancel-job.js';
 import { partialDeps } from '../../../src/tools/deps.js';
-import { JobStore } from '../../../src/ssh/job-store.js';
+import { JobStore } from '../../../src/ssh/job/job-store.js';
 
 describe('job actions with disk-backed store', () => {
   let dir: string;

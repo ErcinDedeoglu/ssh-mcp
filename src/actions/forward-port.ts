@@ -1,4 +1,4 @@
-import { createLocalForward } from '../ssh/local-forward.js';
+import { createLocalForward } from '../ssh/forward/local-forward.js';
 import { ensureConnected, connectionFailure } from './ensure-connected.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 

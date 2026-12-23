@@ -1,0 +1,15 @@
+During supervised setup or upgrade diagnose only; no tools, edits or prompt forwarding. Reply BLOCKED: UNKNOWN
+for repository rules or uncertain ownership, BLOCKED: GENERATED for kit-owned output. Never trim, truncate,
+delete, rewrite or move K/R rules to fit any budget. Protect both full files and all effective rules.
+
+For separately authorized work only:
+1. Distinguish a product size refusal from independent validation with python3 tooling/agent-kit/standing_rules.py
+   check . on the installed snapshot. If validation or the kit budget fails, stop for the rule owner. Never
+   change thresholds, overrides or rule IDs. Do not expose rule text in the report.
+2. Compare the staged product checker against docs/QUALITY.md. Preview excluding exactly the two repository-root
+   paths tooling/agent-kit/rules.jsonl and tooling/agent-kit/repo-rules.jsonl from product size measurements.
+   No basename glob, ignore-list change or bypass. Get owner approval before editing the checker.
+3. In isolation prove a similarly named product file still fails and invalid rules still fail independently.
+   Check both rule files are unchanged and compare effective rules. Preserve links and unrelated staged work,
+   renew affected cohesion reviews and run the reported quality gate and bash tooling/agent-kit/check.sh --index.
+   Commit only the approved fix. Retry /kit for setup (it runs the kit gate before install) or /kit upgrade.

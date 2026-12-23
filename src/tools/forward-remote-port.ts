@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Config } from '../config/types.js';
-import { ConnectionPool } from '../ssh/pool.js';
-import { ForwardRegistry } from '../ssh/forward-registry.js';
-import { RemoteForwardRegistry } from '../ssh/remote-forward-registry.js';
+import { ConnectionPool } from '../ssh/session/pool.js';
+import { ForwardRegistry } from '../ssh/forward/forward-registry.js';
+import { RemoteForwardRegistry } from '../ssh/forward/remote-forward-registry.js';
 import { forwardRemotePort } from '../actions/forward-remote-port.js';
 import { partialDeps } from './deps.js';
 import { toMcpResponse } from './mcp-response.js';

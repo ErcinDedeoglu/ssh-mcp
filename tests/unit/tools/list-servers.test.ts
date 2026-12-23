@@ -80,7 +80,7 @@ describe('list_servers', () => {
 
   it('includes connection status for each server', async () => {
     const { registerListServersTool } = await import('../../../src/tools/list-servers.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig);
     const mockClient = getMockClient(mockInstances) as MockClientType;
@@ -103,7 +103,7 @@ describe('list_servers', () => {
 
   it('returns connected=false when session is in pool but disconnected', async () => {
     const { registerListServersTool } = await import('../../../src/tools/list-servers.js');
-    const { SessionKeeper } = await import('../../../src/ssh/session.js');
+    const { SessionKeeper } = await import('../../../src/ssh/session/session.js');
 
     const session = new SessionKeeper(ctx.serverConfig, { maxReconnectAttempts: 5 });
     const mockClient = getMockClient(mockInstances) as MockClientType;

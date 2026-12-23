@@ -1,8 +1,9 @@
-<!-- Generated: 2026-08-19 | Branch: v1.0 -->
-
 # src/cli/AGENTS.md
 
-<!-- See root AGENTS.md for project overview -->
+## Chain
+
+- Up: `../AGENTS.md`
+- Down: (none)
 
 ## Overview
 
@@ -19,7 +20,8 @@ Commander-based CLI. One-shot per invocation (no daemon): each command builds `A
 | `job-runner.ts`   | `runJob()`: the runner child - executes, streams to JobStore       |
 | `auto-update.ts`  | Forced background auto-update: 24h throttle, detached `update --auto` spawn, state in `update-state.json` |
 | `forward-store.ts`| CLI forward tracking (`<config-dir>/forwards.json`, pid liveness)  |
-| `commands/`       | One file per command family (exec, job, transfer, connection, forward) |
+| `updater.ts`      | Registry version check and self-install                            |
+| `commands/`       | One file per command family; register new ones in `main.ts`        |
 
 ## Command Map
 
@@ -46,3 +48,4 @@ Commander-based CLI. One-shot per invocation (no daemon): each command builds `A
 - `exec` joins args with spaces (like `ssh`) - quote as one string for shell operators.
 - MCP-only tools without CLI equivalents: `disconnect` (session-scoped), `get_console_history` (per-process shell).
 - No commander in actions; parse here, pass typed input down.
+- No cwd or environment carries over between `exec` calls; the MCP server keeps persistent shells instead.

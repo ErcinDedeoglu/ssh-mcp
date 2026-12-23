@@ -1,39 +1,28 @@
 # src/ssh/AGENTS.md
 
-<!-- See root AGENTS.md for project overview -->
+## Chain
 
-## Overview
+- Up: `../AGENTS.md`
+- Down: (none)
 
-SSH connection management: SessionKeeper (connection lifecycle), ConnectionPool (registry), FileTransfer (SFTP), ForwardRegistry (port forwarding), ShellSession (persistent shell).
+## Map
 
-## Structure
+| Path | Owns |
+|------|------|
+| `session/session.ts` | `SessionKeeper`: one connection, keepalive, auto-reconnect |
+| `session/session-connect-config.io.ts` | Auth options for ssh2; the only place that reads key files |
+| `session/pool.ts` | `ConnectionPool`: serverId → SessionKeeper |
+| `session/jump-stream.ts` | Nested SSH through a bastion |
+| `shell/shell-registry.ts` | serverId → ShellSession |
+| `shell/mcp-prompt.ts` | Prompt strings shared by adapters and sessions |
+| `shell/adapter/` | Per-shell wrapping (posix, powershell, cmd) and shell detection |
+| `shell/session/` | Persistent shell: queue, prompts, timers, history, stdin |
+| `shell/session/shell-output-parser.ts` | End markers and output parsing (pure) |
+| `forward/` | Local and remote port forwards and their registries |
+| `job/job-registry.ts`, `job/job-store.ts` | Background jobs: in memory (MCP), on disk (CLI) |
+| `transfer/sftp.ts` | `FileTransfer`; `~` expands through `realpath('.')`, else `/home/<user>` |
 
-| File                           | Purpose                                                                 |
-| ------------------------------ | ----------------------------------------------------------------------- |
-| `session.ts`                   | SessionKeeper: EventEmitter-based connection with auto-reconnect        |
-| `session.types.ts`             | Types, constants, pure functions (calculateReconnectDelay, etc.)        |
-| `session-connect-config.io.ts` | buildSshConnectConfig(): auth config builder for ssh2                   |
-| `pool.ts`                      | ConnectionPool: Map registry with auto-removal on max-retries           |
-| `sftp.ts`                      | FileTransfer: upload/download with 100MB limit, cross-platform ~ paths  |
-| `shell-adapter.ts`             | ShellAdapter interface, createShellAdapter() factory, detectShellType() |
-| `shell-adapter-posix.ts`       | PosixShellAdapter: bash/sh/zsh command wrapping and init                |
-| `shell-adapter-powershell.ts`  | PowerShellAdapter: PowerShell command wrapping and init                 |
-| `shell-adapter-cmd.ts`         | CmdShellAdapter: cmd.exe command wrapping and init                      |
-| `shell-session.ts`             | ShellSession: persistent shell with marker-based command exec           |
-| `shell-session.types.ts`       | Types, constants, marker generation, output parsing functions           |
-| `shell-session.io.ts`          | Prompt waiting functions (waitForInitialPrompt, waitForMcpPrompt)       |
-| `shell-session-writer.ts`      | writeCommand(): writes wrapped commands + optional stdin to stream      |
-| `shell-session-history.ts`     | ShellHistory: command history tracking with truncation                  |
-| `shell-session-timers.ts`      | Timer state management (timeout + stall timers)                         |
-| `shell-registry.ts`            | ShellRegistry: Map of serverId → ShellSession                           |
-| `job-registry.ts`              | JobRegistry: background job tracking for execute_background             |
-| `job-store.ts`                 | JobStore: disk-backed job persistence for CLI background jobs           |
-| `forward-registry.ts`          | ForwardRegistry: tracks active local port forwards                      |
-| `local-forward.ts`             | createLocalForward(): net.Server + ssh2 forwardOut() wiring             |
-| `remote-forward.ts`            | createRemoteForward(): ssh2 forwardIn() wiring                          |
-| `remote-forward-registry.ts`   | RemoteForwardRegistry: tracks remote port forwards                      |
-| `jump-stream.ts`               | createJumpStream(): nested SSH connections through bastion              |
-| `connection.ts`                | **DEAD CODE** - never use, kept for reference only                      |
+`SessionKeeper` events: `connected`, `disconnected`, `reconnecting(attempt, delayMs)`, `reconnected(attempts)`, `max-retries-reached(attempts)` (the pool then drops it).
 
 ## SessionKeeper State Machine
 
@@ -65,48 +54,22 @@ DISCONNECTED → connect() → CONNECTED
 
 | Constant                          | Value             | Location               |
 | --------------------------------- | ----------------- | ---------------------- |
-| `DEFAULT_KEEPALIVE_INTERVAL_MS`   | 30000             | session.types.ts       |
-| `DEFAULT_MAX_RECONNECT_ATTEMPTS`  | 5                 | session.types.ts       |
-| `DEFAULT_BASE_RECONNECT_DELAY_MS` | 1000              | session.types.ts       |
-| `DEFAULT_MAX_RECONNECT_DELAY_MS`  | 30000             | session.types.ts       |
-| `DEFAULT_IDLE_TIMEOUT_MS`         | 900000            | session.types.ts       |
-| `MAX_FILE_SIZE`                   | 104857600 (100MB) | sftp.ts                |
-| `DEFAULT_SHELL_TIMEOUT_MS`        | 30000             | shell-session.types.ts |
-| `DEFAULT_STALL_TIMEOUT_MS`        | 10000             | shell-session.types.ts |
-| `MAX_OUTPUT_SIZE`                 | 10485760 (10MB)   | shell-session.types.ts |
-| `STDIN_DELIVERY_DELAY_MS`         | 100               | shell-session.types.ts |
-
-## Where to Look
-
-| Task                          | Location                                               |
-| ----------------------------- | ------------------------------------------------------ |
-| Change reconnection timing    | `session.types.ts` calculateReconnectDelay()           |
-| Change disk job persistence   | `job-store.ts` JobStore (dir defaults next to config)  |
-| Add connection event          | `session.types.ts` SessionKeeperEvents interface       |
-| Change file size limit        | `sftp.ts` MAX_FILE_SIZE constant                       |
-| Change home dir expansion     | `sftp.ts` expandRemotePath(), resolveHomeDir()         |
-| Change pool behavior          | `pool.ts` - simple Map, add/remove/clear               |
-| Modify auth config building   | `session-connect-config.io.ts` buildSshConnectConfig() |
-| Add shell type adapter        | `shell-adapter*.ts` - interface + per-shell impls      |
-| Change shell auto-detection   | `shell-adapter.ts` detectShellType()                   |
-| Change local port forward     | `local-forward.ts` createLocalForward()                |
-| Change remote port forward    | `remote-forward.ts` createRemoteForward()              |
-| Modify local forward tracking | `forward-registry.ts` ForwardRegistry class            |
-| Modify remote forward track   | `remote-forward-registry.ts` RemoteForwardRegistry     |
-| Change shell timeout          | `shell-session.types.ts` DEFAULT_SHELL_TIMEOUT_MS      |
-| Change output size limit      | `shell-session.types.ts` MAX_OUTPUT_SIZE               |
-| Modify shell output parsing   | `shell-session.types.ts` parseMarkedOutput()           |
-| Change shell initialization   | `shell-session.io.ts` waitForInitialPrompt()           |
-| Change command writing/stdin  | `shell-session-writer.ts` writeCommand()               |
-| Change command history        | `shell-session-history.ts` ShellHistory class          |
-| Change timeout/stall timers   | `shell-session-timers.ts` startTimeoutTimer(), etc.    |
-| Modify jump host behavior     | `jump-stream.ts` createJumpStream()                    |
+| `DEFAULT_KEEPALIVE_INTERVAL_MS`   | 30000             | `session/session.types.ts` |
+| `DEFAULT_MAX_RECONNECT_ATTEMPTS`  | 5                 | `session/session.types.ts` |
+| `DEFAULT_BASE_RECONNECT_DELAY_MS` | 1000              | `session/session.types.ts` |
+| `DEFAULT_MAX_RECONNECT_DELAY_MS`  | 30000             | `session/session.types.ts` |
+| `DEFAULT_IDLE_TIMEOUT_MS`         | 900000            | `session/session.types.ts` |
+| `MAX_FILE_SIZE`                   | 104857600 (100MB) | `transfer/sftp.ts` |
+| `DEFAULT_SHELL_TIMEOUT_MS`        | 30000             | `shell/session/shell-session.types.ts` |
+| `DEFAULT_STALL_TIMEOUT_MS`        | 10000             | `shell/session/shell-session.types.ts` |
+| `MAX_OUTPUT_SIZE`                 | 10485760 (10MB)   | `shell/session/shell-session.types.ts` |
+| `STDIN_DELIVERY_DELAY_MS`         | 100               | `shell/session/shell-session.types.ts` |
 
 ## Shell Adapter Architecture
 
 Shell adapters abstract command wrapping and initialization across shell types:
 
-- `ShellAdapter` interface (`shell-adapter.ts`): `wrapCommand()`, `buildInitCommands()`, `isEchoedCommandLine()`, `eofChar`, `lineEnding`
+- `ShellAdapter` interface (`shell/adapter/shell-adapter.ts`): `wrapCommand()`, `buildInitCommands()`, `isEchoedCommandLine()`, `eofChar`, `lineEnding`
 - Factory: `createShellAdapter(shellType)` returns the concrete adapter
 - Detection: `detectShellType(promptText)` analyzes last line of initial prompt
 
@@ -118,9 +81,9 @@ Shell adapters abstract command wrapping and initialization across shell types:
 4. Concrete adapter is created and used for all subsequent commands
 5. Detected type is persisted to config via `persistShellType()` (best-effort)
 
-**Stdin delivery**: Commands with `stdin` use a 100ms delay (`STDIN_DELIVERY_DELAY_MS`) between writing the wrapped command and delivering stdin+EOF, to ensure the target process is ready. Implemented in `shell-session-writer.ts`.
+**Stdin delivery**: Commands with `stdin` use a 100ms delay (`STDIN_DELIVERY_DELAY_MS`) between writing the wrapped command and delivering stdin+EOF, to ensure the target process is ready. Implemented in `shell/session/shell-session-writer.ts`.
 
-**cmd.exe wrapper details** (`shell-adapter-cmd.ts`):
+**cmd.exe wrapper details** (`shell/adapter/shell-adapter-cmd.ts`):
 
 - Two-line wrapper: `@call <command>\r\n` + `@echo. & echo MARKER & echo %ERRORLEVEL%\r\n`
 - `call` forces cmd.exe to update `%ERRORLEVEL%` for built-ins (`echo`, `set`, `cd`, `dir`) that otherwise leave it stale
@@ -131,8 +94,6 @@ Shell adapters abstract command wrapping and initialization across shell types:
 
 ## Anti-Patterns
 
-**Never use SSHConnection class** - it's dead code kept only for reference.
-
 **Never block in connect()** - always use async/await with timeouts.
 
-**Never log credentials** - auth info handled only in `session-connect-config.io.ts`.
+**Never log credentials** - auth info handled only in `session/session-connect-config.io.ts`.

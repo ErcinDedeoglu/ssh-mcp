@@ -15,7 +15,7 @@ import {
   loadTestConfigFull,
   getShardConfigPath,
 } from './ssh.setup.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
 import type { Config, ServerConfig } from '../../../src/config/types.js';
 
 async function getHomeDir(sc: ServerConfig): Promise<{ session: SessionKeeper; homeDir: string }> {

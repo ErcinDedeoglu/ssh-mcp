@@ -7,8 +7,11 @@ import {
   executeCommand,
   type TestContext,
 } from './ssh.setup.js';
-import { createRemoteForward, type RemoteForwardConfig } from '../../../src/ssh/remote-forward.js';
-import { RemoteForwardRegistry } from '../../../src/ssh/remote-forward-registry.js';
+import {
+  createRemoteForward,
+  type RemoteForwardConfig,
+} from '../../../src/ssh/forward/remote-forward.js';
+import { RemoteForwardRegistry } from '../../../src/ssh/forward/remote-forward-registry.js';
 
 export {
   net,

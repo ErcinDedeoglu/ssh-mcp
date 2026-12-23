@@ -1,8 +1,8 @@
-import type { ShellSession } from '../ssh/shell-session.js';
+import type { ShellSession } from '../ssh/shell/session/shell-session.js';
 import { ensureConnected, connectionFailure } from './ensure-connected.js';
-import { getOrCreateShell, resolveTimeoutMs, resolveStallTimeoutMs } from './shell-helpers.js';
+import { getOrCreateShell, resolveTimeoutMs, resolveStallTimeoutMs } from './shell-acquisition.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
-import { sanitizeError } from '../utils/sanitize.js';
+import { sanitizeError } from '../output/redaction.js';
 
 export interface ExecuteBackgroundInput {
   serverId: string;

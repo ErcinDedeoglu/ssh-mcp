@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createMockServer } from './_fixtures/mock-server.js';
-import { JobRegistry } from '../../../src/ssh/job-registry.js';
+import { JobRegistry } from '../../../src/ssh/job/job-registry.js';
 import { registerCheckJobTool } from '../../../src/tools/check-job.js';
 
 describe('check_job tool', () => {

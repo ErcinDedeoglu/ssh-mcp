@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { JobRegistry } from '../ssh/job-registry.js';
+import { JobRegistry } from '../ssh/job/job-registry.js';
 import { checkJob } from '../actions/check-job.js';
 import { partialDeps } from './deps.js';
 import { toMcpResponse } from './mcp-response.js';

@@ -5,7 +5,7 @@ import {
   SessionKeeper,
   type TestContext,
 } from './ssh.setup.js';
-import { ShellSession } from '../../../src/ssh/shell-session.js';
+import { ShellSession } from '../../../src/ssh/shell/session/shell-session.js';
 
 describe.skipIf(!isDockerRunning())('E2E Shell Persistence - Large and Unicode Output', () => {
   let ctx: TestContext;

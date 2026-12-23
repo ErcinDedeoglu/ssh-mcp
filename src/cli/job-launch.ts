@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { getConfigPath } from '../config/path.js';
-import { JobStore } from '../ssh/job-store.js';
-import { packagePath } from '../utils/pkg-root.js';
+import { JobStore } from '../ssh/job/job-store.js';
+import { packagePath } from '../package/package-root.js';
 
 export interface LaunchJobOptions {
   timeout?: number;

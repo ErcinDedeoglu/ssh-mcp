@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Config } from '../config/types.js';
-import type { ConnectionPool } from '../ssh/pool.js';
+import type { ConnectionPool } from '../ssh/session/pool.js';
 import { listServers } from '../actions/list-servers.js';
 import { partialDeps } from './deps.js';
 import { toMcpResponse } from './mcp-response.js';

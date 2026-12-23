@@ -18,6 +18,12 @@ const commonRules = {
   'local/max-lines': ['error', 200],
 };
 
+// Layer direction: config/output/package <- ssh <- actions <- {tools, cli}
+const forbidImports = (files, group, message) => ({
+  files,
+  rules: { 'no-restricted-imports': ['error', { patterns: [{ group, message }] }] },
+});
+
 export default [
   {
     files: ['src/**/*.ts', 'tests/**/*.ts'],
@@ -35,6 +41,31 @@ export default [
     },
     rules: commonRules,
   },
+  forbidImports(
+    ['src/config/**/*.ts', 'src/output/**/*.ts', 'src/package/**/*.ts'],
+    ['**/ssh/**', '**/actions/**', '**/tools/**', '**/cli/**'],
+    'Base modules import no feature layer (docs/QUALITY.md, layer-direction).',
+  ),
+  forbidImports(
+    ['src/ssh/**/*.ts'],
+    ['**/actions/**', '**/tools/**', '**/cli/**', '@modelcontextprotocol/**'],
+    'The SSH layer knows no frontend or action (docs/QUALITY.md, layer-direction).',
+  ),
+  forbidImports(
+    ['src/actions/**/*.ts'],
+    ['**/tools/**', '**/cli/**', '@modelcontextprotocol/**', 'zod', 'commander'],
+    'Actions stay frontend-agnostic (docs/QUALITY.md, layer-direction).',
+  ),
+  forbidImports(
+    ['src/tools/**/*.ts'],
+    ['**/cli/**', 'commander'],
+    'The two frontends never import each other (docs/QUALITY.md, layer-direction).',
+  ),
+  forbidImports(
+    ['src/cli/**/*.ts'],
+    ['**/tools/**', '@modelcontextprotocol/**', 'zod'],
+    'The two frontends never import each other (docs/QUALITY.md, layer-direction).',
+  ),
   {
     ignores: ['dist/', 'node_modules/', '*.config.ts', '*.config.js'],
   },

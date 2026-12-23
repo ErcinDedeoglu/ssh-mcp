@@ -1,7 +1,7 @@
 import { ensureConnected, connectionFailure } from './ensure-connected.js';
-import { getOrCreateShell, resolveTimeoutMs, resolveStallTimeoutMs } from './shell-helpers.js';
+import { getOrCreateShell, resolveTimeoutMs, resolveStallTimeoutMs } from './shell-acquisition.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
-import { DEFAULT_MAX_OUTPUT_LENGTH, truncateOutput } from '../utils/sanitize.js';
+import { DEFAULT_MAX_OUTPUT_LENGTH, truncateOutput } from '../output/truncation.js';
 
 export interface ExecuteInput {
   serverId: string;

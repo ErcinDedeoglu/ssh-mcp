@@ -11,8 +11,8 @@ import {
   type TestContext,
   loadTestConfigFull,
 } from './ssh.setup.js';
-import { ForwardRegistry } from '../../../src/ssh/forward-registry.js';
-import { ShellRegistry } from '../../../src/ssh/shell-registry.js';
+import { ForwardRegistry } from '../../../src/ssh/forward/forward-registry.js';
+import { ShellRegistry } from '../../../src/ssh/shell/shell-registry.js';
 import type { Config } from '../../../src/config/types.js';
 
 function createTempConfig(config: Config): string {

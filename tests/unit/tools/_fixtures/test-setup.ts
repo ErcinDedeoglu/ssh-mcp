@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import type { Config, ServerConfig, PasswordAuth } from '../../../../src/config/types.js';
-import { ConnectionPool } from '../../../../src/ssh/pool.js';
-import { ForwardRegistry } from '../../../../src/ssh/forward-registry.js';
+import { ConnectionPool } from '../../../../src/ssh/session/pool.js';
+import { ForwardRegistry } from '../../../../src/ssh/forward/forward-registry.js';
 
 export function createServerConfig(): ServerConfig {
   return {
