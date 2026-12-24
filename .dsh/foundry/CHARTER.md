@@ -33,9 +33,11 @@ local decisions at the end are this repository's own, written by a person, and n
   `.git*`, `.agents/protect.json`, `.agents/models.json`, `.agents/publication.json`, `memory/` and credentials. An
   action touching it is refused mechanically, by its paths, before any model judges it. Words in a text refuse nothing:
   whether a text would weaken a gate, guard or check is the judge's question.
-- The repository's own standing rules (`tooling/agent-kit/repo-rules.jsonl`) and its AGENTS.md files (outside the
-  kit's markers, `memory/`, `.dsh/foundry/`, `tooling/`, submodules and vendored trees) change only through the
-  reviewed path: cited evidence, the independent judge, the mechanical rule check and the gates, with no person asked.
+- A job changes the repository's own standing rules (`tooling/agent-kit/repo-rules.jsonl`) and its AGENTS.md files
+  (outside the kit's markers, `memory/`, `.dsh/foundry/`, `tooling/`, submodules and vendored trees) only by the reviewed
+  path: cited evidence, the independent judge, the mechanical rule check and the gates, with no person asked.
+  The judge is shown every rule that carries the person's words (`said`), and rejects a change that removes or
+  contradicts one without newer words of theirs.
 - A local decision below is binding: any action whose target it names is refused by a mechanical check, with no
   model involved.
 - Every change is judged on its own, gated, and landed as one reviewed commit that says why and how to undo it, with a

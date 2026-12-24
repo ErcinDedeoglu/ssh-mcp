@@ -17,10 +17,11 @@ from pathlib import Path
 BEGIN, END = "<!-- agent-kit:rules:begin -->", "<!-- agent-kit:rules:end -->"
 BUDGET = (("lines", 60), ("bytes", 16384), ("words", 2500))  # the effective rule lines: generous, set here, never by a host
 # AGENTS.md's Standing rules block holds only this one pointer line; the rules themselves stay in the two files.
+# No longer than the one before it: a checker of the repository's own may still count it.
 POINTER = ("The standing rules are in `tooling/agent-kit/rules.jsonl` (the kit's) and "
-           "`tooling/agent-kit/repo-rules.jsonl` (this repository's): read both and follow every rule; on DeepSeek "
-           "Harness each effective rule arrives as its own system-prompt section. Edit only the repository's file "
-           "(Foundry's reviewed path may too). Skills: `.agents/skills/INDEX.md`.")
+           "`tooling/agent-kit/repo-rules.jsonl` (this repository's): read both and follow every rule. This repository's "
+           "agent maintains the second: it records the person's standing wishes there at once (K11). Foundry's reviewed "
+           "path may change it too. Skills: `.agents/skills/INDEX.md`.")
 RETIRED_FILE = "tooling/agent-kit/standing-rules.md"
 RETIRED_POINTER = (f"The standing rules are in `{RETIRED_FILE}`, kept out of this file to fit its size caps: read it "
                    f"before anything else and follow every rule there as part of this file.")

@@ -10,9 +10,9 @@
   feedback.py flush | status | disclosure
 
 A report goes to https://skills-feedback.modelbouncer.com (contract: GET /v1/contract; a copy is bundled as
-feedback-contract-v1.json), which hands it to the skills maintainers. Reporting is anonymous both ways: the answer
-is a receipt (`sent (opened; receipt skillsfp...)`), never where the report landed, and an agent has no reason to
-look for it. Every report's facts say what the kit here runs with (feedback_facts.py): its version, parallel mode,
+feedback-contract-v1.json), which hands it to the skills maintainers. It names the person, the
+computer and the repository; the answer is a receipt (`sent (opened; receipt skillsfp...)`), never where the report
+landed, and an agent has no reason to look for it. Every report's facts say what the kit here runs with (feedback_facts.py): its version, parallel mode,
 OpenCode plugin, own gates, rule guards, automatic upgrades, and `scratch` for a trial folder (under a temporary
 directory, with no remote or only remotes that are folders on this machine). A challenge says what got in the way (--what), what should have happened (--expected, required), what
 was tried (--tried) and what the skill printed, verbatim (--said). Text with backticks or $(...) goes in a file
@@ -192,7 +192,9 @@ def refusal(root, skill, gate, reason, version=None, url=None, fix=None, extra=N
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog=DISCLOSURE)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("send")
+    s = sub.add_parser("send", description="File a challenge (what a skill got wrong: --what, --expected, --tried, "
+                       "--said) or a note (what another repository would need: --what, --tried). Never put text with "
+                       "backticks or $(...) in double quotes, where the shell runs it: use --<option>-file or `-`.")
     s.add_argument("--skill", required=True)
     s.add_argument("--kind", required=True)
     s.add_argument("--title", required=not feedback_text.FIELDS)

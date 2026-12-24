@@ -3,9 +3,11 @@
 
   parallel_files.py <root>
 
-.gitattributes gets a managed block: `merge=union` on daily logs only (append-only
+.gitattributes gets a managed block: `merge=union` on daily logs (append-only
 evidence, one file per stream; union keeps both sides' lines, and `daily.py repair`
-splits a context block a union merge fused). Instruction files never union-merge.
+splits a context block a union merge fused) and on the repository's rules file, one rule
+a line: rules added on two branches are both kept, and a rule changed on both leaves its
+id twice, which check.sh refuses. Instruction files (AGENTS.md) never union-merge.
 Records that are edited in place (MEMORY, LESSONS, DECISIONS, NOTES) keep conflicting
 loudly: a silent union there would keep superseded lines.
 
@@ -72,6 +74,8 @@ def main(root):
     attrs = ["# Daily logs are append-only evidence, one file per work stream: union keeps",
              "# both sides. `python3 tooling/agent-kit/daily.py repair` splits fused context blocks.",
              *[f"{base}/daily/** merge=union" for base in bases],
+             "# One rule a line: rules added on two branches are both kept; check.sh refuses an id that is there twice.",
+             "tooling/agent-kit/repo-rules.jsonl merge=union",
              "# An instruction file always merges as normal text, even inside the folders above.",
              "AGENTS.md !merge"]
     managed(root / ".gitattributes", ATTR_BEGIN, ATTR_END, "\n".join(attrs))

@@ -3,7 +3,7 @@
 - **Domain:** {{DOMAIN}}
 - **Recurrences:** 3
 - **Status:** active | superseded
-- **Promoted to AGENTS.md:** no | wait for approval | nested `{{PATH}}`
+- **Promoted to a rule:** no | proposed | R<n> | nested `{{PATH}}`
 
 Paste a context block from `python3 tooling/agent-kit/knowledge_context.py .` here
 (project-owned: add `--project <id>`; store in that project's patterns directory).

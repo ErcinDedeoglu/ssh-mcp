@@ -3,7 +3,7 @@
 Explicit user direction for this repository: corrections and confirmations, newest
 first. Record the user's own words with date and scope; do not turn a paraphrase
 into authority. Redact secrets. Mark superseded directions and link replacements.
-Promoting a steer into a standing AGENTS rule still requires approval.
+Standing wishes also become repository rules, at once (K11).
 
 <!--
 - Rule: <imperative>

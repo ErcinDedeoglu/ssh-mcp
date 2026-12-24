@@ -51,7 +51,7 @@ ssh-mcp: one binary, two frontends (MCP stdio server and CLI) over shared action
 ## Standing rules
 
 <!-- agent-kit:rules:begin -->
-The standing rules are in `tooling/agent-kit/rules.jsonl` (the kit's) and `tooling/agent-kit/repo-rules.jsonl` (this repository's): read both and follow every rule; on DeepSeek Harness each effective rule arrives as its own system-prompt section. Edit only the repository's file (Foundry's reviewed path may too). Skills: `.agents/skills/INDEX.md`.
+The standing rules are in `tooling/agent-kit/rules.jsonl` (the kit's) and `tooling/agent-kit/repo-rules.jsonl` (this repository's): read both and follow every rule. This repository's agent maintains the second: it records the person's standing wishes there at once (K11). Foundry's reviewed path may change it too. Skills: `.agents/skills/INDEX.md`.
 <!-- agent-kit:rules:end -->
 
 ## Memory loop

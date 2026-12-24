@@ -75,7 +75,15 @@ def text_of(path, data, moved=()):
 
 def adopted(target, path, data):
     """The root AGENTS.md (or a link to it, like CLAUDE.md) as init lays it out (a pre-1.14 layout's tracked rules
-    moved into the rules block); any other file, or one this cannot adopt, as it is."""
+    moved into the rules block, an earlier kit's stale line replaced, there and in the memory files that had one); any
+    other file, or one this cannot adopt, as it is."""
+    try:
+        stale = load("stale_rule_lines")
+        for rel in stale.LINES:
+            if (target / path).resolve() == (target / rel).resolve():
+                data = stale.fresh(rel, data)[0]
+    except Exception:  # noqa: BLE001 - only the skill has that module, and this never fails init
+        pass
     try:
         if (target / path).resolve() != (target / "AGENTS.md").resolve():
             return data

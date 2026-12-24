@@ -113,7 +113,8 @@ def repo_rules(root, base, action):
     active = [n for n, e in entries if e.get('retired') is not True]
     if op == 'retire' and text != '':
         raise ValueError(NOT_FOUND + 'a retire carries no text')
-    line = json.dumps({'id': rid, 'retired': True} if op == 'retire' else {'id': rid, 'rule': text})
+    said = {'said': e['said'] for _, e in entries if 'said' in e}  # the person's own words stay with their rule (K11)
+    line = json.dumps({'id': rid, 'retired': True, **said} if op == 'retire' else {'id': rid, 'rule': text, **said}, ensure_ascii=False)
     if op != 'retire' and (not isinstance(text, str) or not text.strip() or '\n' in text or '\r' in text):
         raise ValueError(NOT_FOUND + 'not one valid JSON line')
     if op == 'add':
@@ -139,6 +140,19 @@ def repo_rules(root, base, action):
         if fit.over(checked.body())[0]:
             raise ValueError(NOT_FOUND + 'past the standing-rule budget (' + ', '.join(fit.over(checked.body())[0]) + ')')
     return {RULES: new}
+
+
+def person(root, base):
+    """[{id, rule, said}] of the active repository rules at BASE that carry the person's own words, for the judge."""
+    out = []
+    for line in (_blob(root, base, RULES) or '').splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict) and entry.get('said') and isinstance(entry.get('rule'), str):
+            out.append({k: entry.get(k) for k in ('id', 'rule', 'said')})
+    return out
 
 
 def agents_file(root, base, action):

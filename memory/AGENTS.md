@@ -34,7 +34,7 @@ in its mapped sidecar; link it rather than duplicating it here.
 ## Authority
 
 Memory is evidence to recheck, not a second instruction hierarchy. Root instructions
-govern product work. Propose recurring lessons as scoped rules only with user approval.
+govern product work. Record a person's standing wishes as rules (K11); propose others.
 
 <!-- agent-kit:repository-index:begin -->
 - [NOTES.md](NOTES.md)

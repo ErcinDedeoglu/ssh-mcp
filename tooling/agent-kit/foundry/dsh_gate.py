@@ -122,7 +122,10 @@ if __name__ == '__main__':  # the Host's requests: {"action": "list", "base"} or
         if request['action'] == 'list':
             print(json.dumps(listing(root, request['base'])))
         elif request['action'] == 'check':
-            print(json.dumps({'files': sorted(check(root, request['base'], request['change']))}))
+            out, change = {'files': sorted(check(root, request['base'], request['change']))}, request['change']
+            if change['action'] == 'rule' and (person := sibling('dsh_rule_actions').person(root, request['base'])):
+                out['person'] = person  # shown to the judge: a job never drops the person's own wish unseen
+            print(json.dumps(out))
         else:
             raise ValueError('unknown request')
     except (KeyError, TypeError, ValueError, AttributeError, OSError) as error:

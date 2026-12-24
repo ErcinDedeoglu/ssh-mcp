@@ -97,7 +97,7 @@ def flush(root, url):
 
 
 def sent_line(answer):
-    """What a report's answer says: what happened and its receipt. Reports are anonymous both ways, so this never
+    """What a report's answer says: what happened and its receipt. Where reports land is not said, so this never
     shows an issue number or link, even from an endpoint that sends one: either would lead to where reports land."""
     action = re.sub(r"[^a-z]", "", str(answer.get("action") or "")) or "accepted"
     receipt = str(answer.get("receipt") or answer.get("fingerprint") or "")

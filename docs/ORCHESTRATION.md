@@ -62,6 +62,8 @@ workers skip those: put a rule it must follow in the brief. Every brief names:
 - Decided: what is settled and what is ruled out, so it does not reopen them.
 - Done when: the checks that prove it (a test, a command, a criterion).
 - Return: the result below, and where large output goes.
+- Rules: a worker records no standing rule. When the person's own words reach it,
+  it returns them, and its lead records them (K11).
 
 A one-line brief ("look into X") duplicates work and drifts in scope.
 

@@ -13,14 +13,14 @@
                                      into it as an override of that rule's id; prints what it did
   standing_rules.py preflight ROOT   init, before it writes: exit 1 naming each unmigrated overlap and the command,
                                      or each invalid line of repo-rules.jsonl
+  standing_rules.py add | edit R<n> | retire R<n>   the repository's agent keeps repo-rules.jsonl (K11): `add --help`
 
-`--help` or `-h`, anywhere on the line, prints this and changes nothing. Exit 2: an unknown subcommand or option, or
-a second folder (nothing changed).
+`--help` or `-h` prints this and changes nothing. Exit 2: an unknown subcommand, option or second folder.
 
 One JSON object per line. The kit's lines are {"id": "K1", "rule": "...", "owner": "agent-kit"}; a retired rule
 stays as {"id": "K7", "retired": true}. The repository's file holds its own rules (R1, R2, ...; the same tombstone)
-and overrides: an entry with a kit id replaces that rule's text here. A line whose keys all start with `_` is a note
-or an inactive example. The effective rules: each kit id with the override's text or the kit's, then the R rules in
+and overrides: an entry with a kit id replaces that rule's text here. Other keys (`said`: the person's words) are
+kept and not read. A line whose keys all start with `_` is a note or an inactive example. The effective rules: each kit id with the override's text or the kit's, then the R rules in
 file order. A rule's UID is `<id>#<first 6 hex of the sha256 of its text>`; effective rule lines are
 `- [UID] text`. AGENTS.md's Standing rules block carries only the pointer to the two files; the DeepSeek Harness kit
 plugin delivers each effective rule as its own system-prompt section.
@@ -261,6 +261,8 @@ def check(root):
     return out
 
 def main(argv):
+    if argv[:1] and argv[0] in ("add", "edit", "retire"):
+        return kit.load("standing_rules_write").main(argv)
     if "--help" in argv or "-h" in argv:  # before anything runs: `migrate ROOT --help` changes nothing
         print(__doc__)
         return 0
