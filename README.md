@@ -270,6 +270,7 @@ ssh-mcp job cancel <jobId>
 ssh-mcp upload prod-web ./app.tar.gz /tmp/
 ssh-mcp download prod-web /var/log/app.log ./logs/
 ssh-mcp status prod-web                           # connection health (auto-connects)
+ssh-mcp trust prod-web                            # accept a changed host key (asks first)
 ssh-mcp jump bastion prod-db "hostname"            # run via jump host
 ssh-mcp forward prod-db localhost 5432             # foreground tunnel, Ctrl-C stops
 ssh-mcp rforward prod-web localhost 3000           # expose local service remotely
@@ -505,6 +506,10 @@ Run `chmod 600 <config-path>` to restrict access. This check is skipped on Windo
 - For password auth: Check credentials
 - Verify the username is correct
 
+### "The host key ... has changed"
+
+The server was rebuilt, or someone is intercepting the connection. If you expected the change, run `ssh-mcp trust <server>` in a terminal and compare the fingerprints. Keys from `~/.ssh/known_hosts` count too, so an outdated entry there can cause this. For servers that are rebuilt all the time, set `"hostKeyCheck": "off"` on that server.
+
 ### "Connection timeout"
 
 - Check network connectivity to the host
@@ -517,18 +522,7 @@ Increase the timeout in config or pass `timeout` parameter to execute.
 
 ### "Command stalled"
 
-Commands that produce no output for 10 seconds are terminated with a stall error. For slow commands (builds, package managers), disable stall detection:
-
-```
-execute(serverId, "npm install", { stallTimeout: 0 })
-```
-
-Or use background execution for very long commands:
-
-```
-execute_background(serverId, "npm run build")
-check_job(jobId)  # Poll for completion
-```
+A command printed nothing for 10 seconds. Pass `stallTimeout: 0` or use background execution, both described under [execute](#execute).
 
 ### Connection drops frequently
 
@@ -544,7 +538,7 @@ See [SECURITY.md](./docs/SECURITY.md) for:
 
 **Key points:**
 
-- SSH host keys are **not verified** yet: use trusted networks or a VPN
+- Host keys are checked: the first one is remembered, a changed one is refused before any credential is sent
 - Config file requires 0600 permissions (Linux/macOS only)
 - Credentials never appear in logs or error messages
 - SSH keys are recommended over passwords

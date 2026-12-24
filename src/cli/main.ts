@@ -7,6 +7,7 @@ import { registerConnectionCommands } from './commands/connection.js';
 import { registerForwardCommands } from './commands/forward.js';
 import { registerUpdateCommand, notifyUpdate } from './commands/update.js';
 import { registerSkillCommand } from './commands/skill.js';
+import { registerTrustCommand } from './commands/trust.js';
 import { maybeAutoUpdate, shouldSkipAutoUpdate } from './auto-update.js';
 import { runJob } from './job-runner.js';
 import { packagePath } from '../package/package-root.js';
@@ -29,6 +30,7 @@ export async function runCli(argv: string[]): Promise<number> {
     .option('--json', 'machine-readable JSON output');
 
   registerConnectionCommands(program);
+  registerTrustCommand(program);
   registerExecCommand(program);
   registerTransferCommands(program);
   registerForwardCommands(program);

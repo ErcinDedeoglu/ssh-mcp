@@ -61,6 +61,10 @@ export async function checkJob(
       response.error = job.error;
     }
 
+    if (job.notice) {
+      response.notice = job.notice;
+    }
+
     if (job.output) {
       const { text: partialOutput, truncated } = truncateOutput(
         job.output,
@@ -95,6 +99,7 @@ function resolveJob(jobId: string, deps: ActionDeps): Job | undefined {
     completedAt: meta.completedAt,
     result: meta.result,
     error: meta.error,
+    notice: meta.notice,
     output,
     bytesReceived: Buffer.byteLength(output),
     lastOutputAt: deps.jobStore.outputMtime(jobId),

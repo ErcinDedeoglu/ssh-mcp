@@ -70,6 +70,7 @@ export function registerJobCommand(program: Command): void {
           const text =
             (d.partialOutput as string) ?? (d.result as { stdout?: string })?.stdout ?? '';
           if (text) process.stdout.write(text.endsWith('\n') ? text : `${text}\n`);
+          if (d.notice) console.error(`notice: ${d.notice}`);
           if (d.error) console.error(`error: ${d.error}`);
           process.exitCode = d.status === 'failed' ? 1 : 0;
           return;

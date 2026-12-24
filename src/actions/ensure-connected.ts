@@ -3,12 +3,14 @@ import { loadConfig } from '../config/loader.js';
 import { ConnectionPool } from '../ssh/session/pool.js';
 import { ForwardRegistry } from '../ssh/forward/forward-registry.js';
 import { RemoteForwardRegistry } from '../ssh/forward/remote-forward-registry.js';
-import { SessionKeeper } from '../ssh/session/session.js';
+import { HostKeyRejectedError } from '../ssh/hostkey/host-key-verifier.js';
+import type { SessionKeeper } from '../ssh/session/session.js';
 import { sanitizeError } from '../output/redaction.js';
+import { createSession } from './session-factory.js';
 import type { ActionOutcome } from './types.js';
 
 export interface ConnectionErrorInfo {
-  error: 'server_not_found' | 'connection_failed';
+  error: 'server_not_found' | 'connection_failed' | 'host_key_rejected';
   serverId: string;
   host?: string;
   port?: number;
@@ -50,7 +52,7 @@ export async function ensureConnected(
   serverId: string,
   deps: EnsureConnectedDeps,
 ): Promise<EnsureConnectedResult> {
-  const { config, pool, forwardRegistry, remoteForwardRegistry } = deps;
+  const { config, pool } = deps;
 
   refreshConfig(config);
 
@@ -90,17 +92,7 @@ export async function ensureConnected(
   }
 
   try {
-    const sessionOptions = {
-      idleTimeoutMs: (serverConfig.timeouts?.idle ?? config.defaults?.timeouts?.idle ?? 900) * 1000,
-      keys: config.keys,
-    };
-
-    const session = new SessionKeeper(serverConfig, sessionOptions);
-    session.on('disconnected', () => {
-      forwardRegistry.removeByServer(serverId);
-      remoteForwardRegistry?.removeByServer(serverId);
-    });
-
+    const session = createSession(serverConfig, deps);
     await session.connect();
     pool.add(session);
 
@@ -109,7 +101,7 @@ export async function ensureConnected(
     return {
       success: false,
       errorInfo: {
-        error: 'connection_failed',
+        error: error instanceof HostKeyRejectedError ? 'host_key_rejected' : 'connection_failed',
         serverId,
         host: serverConfig.host,
         port: serverConfig.port,

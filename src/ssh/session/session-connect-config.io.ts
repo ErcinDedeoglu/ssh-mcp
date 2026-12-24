@@ -1,6 +1,5 @@
 // Builds ssh2 ConnectConfig from server configuration. Reads private key files from disk.
 import * as fs from 'node:fs';
-import type { Duplex } from 'node:stream';
 import type { ConnectConfig } from 'ssh2';
 import type { ServerConfig } from '../../config/types.js';
 import { isPasswordAuth, isPrivateKeyAuth, isAgentAuth } from '../../config/types.js';
@@ -8,13 +7,8 @@ import { expandHome } from '../../config/path.js';
 import {
   DEFAULT_CONNECTION_TIMEOUT_SECONDS,
   MS_PER_SECOND,
-  type SessionKeeperOptions,
+  type ResolvedSessionOptions,
 } from './session.types.js';
-
-type OptionsWithJumpStream = Omit<Required<SessionKeeperOptions>, 'jumpStream' | 'keys'> & {
-  jumpStream?: Duplex;
-  keys?: Record<string, string>;
-};
 
 function resolvePrivateKey(keyValue: string, keys?: Record<string, string>): string {
   if (keyValue.startsWith('-----BEGIN')) {
@@ -28,7 +22,7 @@ function resolvePrivateKey(keyValue: string, keys?: Record<string, string>): str
 
 export function buildSshConnectConfig(
   serverConfig: ServerConfig,
-  options: OptionsWithJumpStream,
+  options: ResolvedSessionOptions,
 ): ConnectConfig {
   const timeoutSeconds = serverConfig.timeouts?.connection ?? DEFAULT_CONNECTION_TIMEOUT_SECONDS;
 
@@ -46,6 +40,7 @@ export function buildSshConnectConfig(
     sock: options.jumpStream,
     agent: agentAvailable ? agentSocketPath : undefined,
     agentForward: agentAvailable,
+    ...options.hostKeys?.connectOptions(),
   };
 
   if (isPasswordAuth(serverConfig.auth)) {

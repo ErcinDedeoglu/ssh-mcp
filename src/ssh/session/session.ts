@@ -2,15 +2,10 @@ import { EventEmitter } from 'node:events';
 import { Client } from 'ssh2';
 import type { ServerConfig } from '../../config/types.js';
 import {
-  DEFAULT_KEEPALIVE_INTERVAL_MS,
-  DEFAULT_KEEPALIVE_COUNT_MAX,
-  DEFAULT_IDLE_TIMEOUT_MS,
-  DEFAULT_MAX_RECONNECT_ATTEMPTS,
-  DEFAULT_BASE_RECONNECT_DELAY_MS,
-  DEFAULT_MAX_RECONNECT_DELAY_MS,
   DEFAULT_CONNECTION_TIMEOUT_SECONDS,
   MS_PER_SECOND,
   calculateReconnectDelay,
+  resolveSessionOptions,
   safeEmitError,
   type SessionKeeperOptions,
   type HealthStatus,
@@ -33,16 +28,7 @@ export class SessionKeeper extends EventEmitter {
   constructor(config: ServerConfig, options: SessionKeeperOptions = {}) {
     super();
     this.config = config;
-    this.options = {
-      keepaliveIntervalMs: options.keepaliveIntervalMs ?? DEFAULT_KEEPALIVE_INTERVAL_MS,
-      keepaliveCountMax: options.keepaliveCountMax ?? DEFAULT_KEEPALIVE_COUNT_MAX,
-      idleTimeoutMs: options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS,
-      maxReconnectAttempts: options.maxReconnectAttempts ?? DEFAULT_MAX_RECONNECT_ATTEMPTS,
-      baseReconnectDelayMs: options.baseReconnectDelayMs ?? DEFAULT_BASE_RECONNECT_DELAY_MS,
-      maxReconnectDelayMs: options.maxReconnectDelayMs ?? DEFAULT_MAX_RECONNECT_DELAY_MS,
-      jumpStream: options.jumpStream,
-      keys: options.keys,
-    };
+    this.options = resolveSessionOptions(options);
     this.sshClient = new Client();
     this.setupEventHandlers();
   }
@@ -70,6 +56,10 @@ export class SessionKeeper extends EventEmitter {
   }
   touch(): void {
     this._lastActivity = Date.now();
+  }
+  /** Message about a host key saved on first connection; returned once. */
+  takeHostKeyNotice(): string | undefined {
+    return this.options.hostKeys?.takeNotice();
   }
   healthCheck(): HealthStatus {
     const status: HealthStatus = {
@@ -111,7 +101,8 @@ export class SessionKeeper extends EventEmitter {
         resolve();
       };
 
-      const onError = (err: Error): void => {
+      const onError = (cause: Error): void => {
+        const err = this.options.hostKeys?.failure ?? cause;
         if (settled) {
           safeEmitError(this, err);
           return;
@@ -159,7 +150,9 @@ export class SessionKeeper extends EventEmitter {
   }
 
   private startReconnection(): void {
-    if (this.reconnectAttempt >= this.options.maxReconnectAttempts) {
+    // A refused host key stays refused until a person accepts it
+    const refused = this.options.hostKeys?.failure !== undefined;
+    if (refused || this.reconnectAttempt >= this.options.maxReconnectAttempts) {
       this.reconnecting = false;
       this.emit('max-retries-reached', this.reconnectAttempt);
       return;

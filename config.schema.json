@@ -179,6 +179,15 @@
           ],
           "default": "auto"
         },
+        "hostKeyCheck": {
+          "type": "string",
+          "description": "Host key check. 'on' (default) saves the server's key on first connection and refuses to connect if it changes. 'off' accepts any key: only for servers that are rebuilt all the time on a trusted network.",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
         "agentForward": {
           "type": "boolean",
           "description": "Allow SSH agent forwarding capability. When true (default), the execute tool can enable agent forwarding per-request.",

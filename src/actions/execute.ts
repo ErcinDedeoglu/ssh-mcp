@@ -71,9 +71,13 @@ export async function executeCommand(
       exitCode: result.exitCode,
       truncated,
     };
-    if (recreated) {
-      data.notice = 'Shell recreated with agent forwarding enabled (previous cwd/env state lost)';
-    }
+    const notices = [
+      session.takeHostKeyNotice(),
+      recreated
+        ? 'Shell recreated with agent forwarding enabled (previous cwd/env state lost)'
+        : undefined,
+    ].filter((notice) => notice !== undefined);
+    if (notices.length > 0) data.notice = notices.join(' ');
 
     return { ok: true, data };
   } catch (error) {

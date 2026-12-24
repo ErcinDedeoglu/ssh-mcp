@@ -50,6 +50,7 @@ vi.mock('node:fs', () => ({
 }));
 vi.mock('../../../src/config/loader.js', () => ({
   loadConfig: () => JSON.parse(JSON.stringify(mockConfig)),
+  getServerConfigPath: () => undefined,
 }));
 
 describe('execute output limits', () => {

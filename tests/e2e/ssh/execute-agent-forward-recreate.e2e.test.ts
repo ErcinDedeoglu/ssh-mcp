@@ -52,7 +52,7 @@ describe.skipIf(!isDockerRunning())('E2E Execute Tool - Agent Forward Recreate',
 
     const result1 = await handler({ serverId: 'test-server-1', command: 'echo first' });
     expect(result1.isError).toBeUndefined();
-    expect(JSON.parse(result1.content[0].text).notice).toBeUndefined();
+    expect(JSON.parse(result1.content[0].text).notice ?? '').not.toContain('Shell recreated');
     expect(shellRegistry.get('test-server-1')!.hasAgentForward).toBe(false);
 
     const result2 = await handler({

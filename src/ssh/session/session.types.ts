@@ -1,6 +1,7 @@
 // SessionKeeper types, interfaces, constants, and pure utility functions.
 import type { EventEmitter } from 'node:events';
 import type { Duplex } from 'node:stream';
+import type { HostKeyVerifier } from '../hostkey/host-key-verifier.js';
 
 export const DEFAULT_KEEPALIVE_INTERVAL_MS = 30000;
 export const DEFAULT_KEEPALIVE_COUNT_MAX = 3;
@@ -20,12 +21,28 @@ export interface SessionKeeperOptions {
   maxReconnectDelayMs?: number;
   jumpStream?: Duplex;
   keys?: Record<string, string>;
+  /** Without it any host key is accepted: product code creates sessions through createSession(). */
+  hostKeys?: HostKeyVerifier;
 }
 
-export type ResolvedSessionOptions = Omit<Required<SessionKeeperOptions>, 'jumpStream' | 'keys'> & {
-  jumpStream?: Duplex;
-  keys?: Record<string, string>;
-};
+type OptionalSessionOptions = 'jumpStream' | 'keys' | 'hostKeys';
+
+export type ResolvedSessionOptions = Required<Omit<SessionKeeperOptions, OptionalSessionOptions>> &
+  Pick<SessionKeeperOptions, OptionalSessionOptions>;
+
+export function resolveSessionOptions(options: SessionKeeperOptions): ResolvedSessionOptions {
+  return {
+    keepaliveIntervalMs: options.keepaliveIntervalMs ?? DEFAULT_KEEPALIVE_INTERVAL_MS,
+    keepaliveCountMax: options.keepaliveCountMax ?? DEFAULT_KEEPALIVE_COUNT_MAX,
+    idleTimeoutMs: options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS,
+    maxReconnectAttempts: options.maxReconnectAttempts ?? DEFAULT_MAX_RECONNECT_ATTEMPTS,
+    baseReconnectDelayMs: options.baseReconnectDelayMs ?? DEFAULT_BASE_RECONNECT_DELAY_MS,
+    maxReconnectDelayMs: options.maxReconnectDelayMs ?? DEFAULT_MAX_RECONNECT_DELAY_MS,
+    jumpStream: options.jumpStream,
+    keys: options.keys,
+    hostKeys: options.hostKeys,
+  };
+}
 
 export interface SessionKeeperEvents {
   connected: (serverId: string) => void;

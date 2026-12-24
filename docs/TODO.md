@@ -86,7 +86,7 @@ Commands like `apt upgrade`, `npm install`, or compilation jobs fail due to arch
 
 ## Security Debt (SECURITY.md claims but not implemented)
 
-- [ ] **SSH host key verification** - Prevent MITM attacks (doc says "MUST implement")
+- [x] **SSH host key verification** - Trust on first use, changed keys refused, `ssh-mcp trust` to accept (`src/ssh/hostkey/`)
 - [ ] **maxConnections enforcement** - Pool has no limit despite config option
 - [ ] **reuseConnections** - Config option exists but never read
 - [ ] **Pool isolation per MCP client** - Currently single pool per process

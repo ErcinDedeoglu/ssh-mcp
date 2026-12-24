@@ -43,6 +43,7 @@ export {
   type CloseRemoteForwardInput,
   type CloseRemoteForwardResult,
 } from './close-remote-forward.js';
+export { inspectHostKey, type TrustHostInput, type TrustHostResult } from './trust-host.js';
 export { jumpConnect, type JumpConnectInput, type JumpConnectResult } from './jump-connect.js';
 export { disconnectServer, type DisconnectInput, type DisconnectResult } from './disconnect.js';
 export {

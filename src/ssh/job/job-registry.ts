@@ -11,6 +11,7 @@ export interface Job {
   completedAt?: number;
   result?: ShellExecuteResult;
   error?: string;
+  notice?: string;
   output: string;
   bytesReceived: number;
   lastOutputAt?: number;

@@ -8,11 +8,26 @@ This document outlines the security model, threat considerations, and best pract
 
 Do not rely on these. They are tracked in [TODO.md](TODO.md).
 
-- **SSH host key verification**: ssh2 gets no host verifier, so an unknown or changed host key is accepted. A network attacker could impersonate a server. Use trusted networks or a VPN.
 - **Pool limits**: `maxConnections` and `reuseConnections` pass config validation but nothing reads them.
 - **Client isolation**: the server has one connection pool per process.
 - **Audit logging**: connections and commands are not logged.
 - **Command restrictions**: any command the SSH user may run will run.
+
+## SSH Host Keys
+
+ssh-mcp checks every server's host key before it sends any credential: in the CLI, the MCP server, background jobs, reconnects and through jump hosts.
+
+| Situation | Result |
+|---|---|
+| Key matches `~/.ssh/known_hosts` or the key ssh-mcp saved | Connects |
+| First connection to an unknown server | Connects, saves the key, shows its fingerprint once |
+| Key differs from every known one, or is marked `@revoked` | Refused (`host_key_rejected`), no credentials sent, no reconnect attempts |
+
+- **First connection**: it is trusted without proof. An attacker already in place at that moment is not detected. To rule that out, connect once with `ssh` and check the fingerprint, or compare the one ssh-mcp shows.
+- **After a legitimate change**: run `ssh-mcp trust <server>` in a terminal, compare the fingerprints and type `yes`. It never saves a key without a terminal, and it is not an MCP tool. This stops accidents, not an agent that can write your files: anything running as your user can edit the saved keys.
+- **Storage**: `known-hosts.jsonl` next to the config file, mode 0600. `known_hosts` is only read; host certificates (`@cert-authority`) and the system-wide file are ignored.
+- **Damaged file**: connections are refused and the message names the line. If the file cannot be written, the connection works and says that the key was not saved.
+- **Turning it off**: `"hostKeyCheck": "off"` on a server accepts any key. Only for servers that are rebuilt all the time on a trusted network.
 
 ## Threat Model
 
@@ -204,6 +219,7 @@ Timestamp: 2026-01-28T17:45:00Z
 - [ ] SSH private keys have 0600 permissions
 - [ ] No credentials in log files
 - [ ] Error messages sanitized (no passwords/keys)
+- [ ] No server has `hostKeyCheck` set to `off` without a reason
 - [ ] Timeouts configured (connection, command, idle)
 - [ ] Incident response plan documented
 

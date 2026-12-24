@@ -58,7 +58,7 @@ describe.skipIf(!isDockerRunning())('E2E Execute Tool - Agent Forward Basic', ()
     const parsed = JSON.parse(result.content[0].text);
     expect(parsed.stdout).toContain('hello');
     expect(parsed.exitCode).toBe(0);
-    expect(parsed.notice).toBeUndefined();
+    expect(parsed.notice ?? '').not.toContain('Shell recreated');
 
     const shell = shellRegistry.get('test-server-1');
     expect(shell).toBeDefined();

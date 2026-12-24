@@ -17,7 +17,9 @@ Link canonical source contracts and mapped submodule notes; do not copy them.
 
 Context: [daily evidence](daily/2026-12-23/agent-kit-setup.md), checkout v1.0 at e6792cb.
 
-- SSH host keys are not verified: `buildSshConnectConfig()` sets no `hostVerifier`. `maxConnections` and `reuseConnections` are validated but never read.
+- Host keys are checked only for sessions made by `createSession()`; a bare `SessionKeeper` (most tests) accepts any key.
+- CI on Windows runs no unit tests: `npm test` there prints "No test files found" and exits 0 (run of 6ff40a0). `tests/integration/` runs in no script or CI job and has one failing test.
+- `maxConnections` and `reuseConnections` are validated but never read.
 - `tests/unit/cli/main-nudge.test.ts` runs `dist/index.js`, so unit tests fail on a checkout that was never built.
 - `scripts/bundle.mjs` lists the `src/` folders to delete from `dist/`; a folder missing there ships to npm.
 - Vitest does not report a `vi.mock` path that matches no file; the real module runs (probe test, 2026-12-23).

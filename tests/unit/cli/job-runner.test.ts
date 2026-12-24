@@ -73,7 +73,7 @@ describe('runJob (detached runner)', () => {
   function mockConnected(): void {
     ensureConnectedMock.mockResolvedValue({
       success: true,
-      session: { client: {}, touch: vi.fn() },
+      session: { client: {}, touch: vi.fn(), takeHostKeyNotice: () => 'host key saved' },
       serverConfig: { shell: 'auto' },
     });
   }
@@ -104,7 +104,7 @@ describe('runJob (detached runner)', () => {
 
     expect(code).toBe(0);
     const meta = store.read('job_run1');
-    expect(meta).toMatchObject({ status: 'completed', pid: process.pid });
+    expect(meta).toMatchObject({ status: 'completed', notice: 'host key saved' });
     expect(meta?.result).toEqual({ stdout: 'done', stderr: '', exitCode: 0 });
     expect(meta?.completedAt).toBeGreaterThan(0);
     expect(store.readOutput('job_run1')).toBe('partial ');

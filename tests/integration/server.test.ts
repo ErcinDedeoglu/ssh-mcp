@@ -27,6 +27,7 @@ vi.mock('node:fs', () => ({
 }));
 
 vi.mock('../../src/config/loader.js', () => ({
+  getServerConfigPath: () => undefined,
   loadConfig: vi.fn(() => ({
     servers: [
       {

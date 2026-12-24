@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- SSH host key check, on by default: the first key of a server is saved, a changed key is refused
+  before any credential is sent. Keys in `~/.ssh/known_hosts` are honored, so an outdated entry
+  there now blocks a connection. Accept a new key with `ssh-mcp trust <server>`; opt out per
+  server with `"hostKeyCheck": "off"`
+- New error `host_key_rejected`; `exec` and `job check` carry a `notice` when a key was saved
 - New auth options: `"auth": { "agent": true }` (SSH agent / 1Password / Vault -
   zero secrets in config) and `~` expansion for key file paths
   (`"privateKey": "~/.ssh/id_ed25519"`). Known caveat: macOS Secure Keychain

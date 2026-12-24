@@ -78,6 +78,11 @@ export function getShardConfigPath(): string {
   return shardConfigPath;
 }
 
+/** Where ssh-mcp saves host keys for the shard's config. */
+export function getShardHostKeyFile(): string {
+  return path.join(path.dirname(getShardConfigPath()), 'known-hosts.jsonl');
+}
+
 export function isDockerRunning(): boolean {
   try {
     const shardIndex = parseInt(process.env.TEST_SHARD_INDEX ?? '0', 10);

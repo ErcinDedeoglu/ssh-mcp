@@ -92,6 +92,8 @@ export interface ServerConfig {
   connectionPool?: ConnectionPool;
   /** Optional human-readable description of this server */
   description?: string;
+  /** Host key check: "on" (default) refuses a changed key, "off" accepts any key */
+  hostKeyCheck?: 'on' | 'off';
   /** Enable SSH agent forwarding for git operations using local keys (default: false) */
   agentForward?: boolean;
 }

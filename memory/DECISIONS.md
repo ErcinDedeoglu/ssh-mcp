@@ -31,3 +31,10 @@ Context: [daily evidence](daily/2026-12-23/agent-kit-setup.md), checkout v1.0 at
 
 - Choice: the quality contract uses the repository's ESLint limit instead of the kit's 300/500 lines.
 - Why: every file already met it, and a looser contract would contradict the linter.
+
+## 2026-12-24: Trust host keys on first use, refuse changes
+
+- Choice: save an unknown key and announce it once; refuse a changed one before authentication; accept a new one only through `ssh-mcp trust` at a terminal.
+- Why: MCP and background jobs have nobody to ask, so a prompt or a strict refusal on first use would break existing setups.
+- Alternatives: strict `known_hosts` only (blocks every new server), warning only (credentials already sent). Rejected.
+- Scope: v1.0 at 6ff40a0 plus this change. Authority: user, 2026-12-24, asked whether to build it as proposed: "yes".

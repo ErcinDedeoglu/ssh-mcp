@@ -13,6 +13,7 @@
 | `session/session-connect-config.io.ts` | Auth options for ssh2; the only place that reads key files |
 | `session/pool.ts` | `ConnectionPool`: serverId → SessionKeeper |
 | `session/jump-stream.ts` | Nested SSH through a bastion |
+| `hostkey/` | Host key check: `host-key-verifier.ts` (ssh2 callback), `host-key-trust.ts` (decision), key store, known_hosts reader, scan |
 | `shell/shell-registry.ts` | serverId → ShellSession |
 | `shell/mcp-prompt.ts` | Prompt strings shared by adapters and sessions |
 | `shell/adapter/` | Per-shell wrapping (posix, powershell, cmd) and shell detection |
@@ -93,6 +94,8 @@ Shell adapters abstract command wrapping and initialization across shell types:
 - `rem`/`goto`/`::` commands eat the rest of the line, so they use `@<command>` (no `call`) with hardcoded exit code 0
 
 ## Anti-Patterns
+
+**Never create a `SessionKeeper` in product code** except through `createSession()` (`src/actions/session-factory.ts`): without its verifier any host key is accepted.
 
 **Never block in connect()** - always use async/await with timeouts.
 

@@ -16,6 +16,8 @@ Shared business logic layer consumed by BOTH frontends (MCP tools in `src/tools/
 | `types.ts`             | `ActionDeps`, `ActionOutcome`, `failureFrom()`    | -                                         |
 | `ensure-connected.ts`  | `ensureConnected()`, `refreshConfig()`            | SessionKeeper, pool                       |
 | `shell-acquisition.ts` | `getOrCreateShell()`, timeout resolvers           | ShellSession, persistShellType            |
+| `session-factory.ts`   | `createSession()`: the only way to open a connection | SessionKeeper + HostKeyVerifier      |
+| `trust-host.ts`        | `inspectHostKey()` (CLI only)                     | host key scan + store                     |
 | `list-servers.ts`      | `listServers()`                                   | config + pool                             |
 | `execute.ts`           | `executeCommand()`                                | ShellSession                              |
 | `execute-background.ts`| `executeBackground()` (in-memory registry jobs)   | ShellSession + JobRegistry                |

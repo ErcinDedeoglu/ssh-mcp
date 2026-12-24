@@ -18,6 +18,8 @@ export interface JobMeta {
   completedAt?: number;
   error?: string;
   result?: Job['result'];
+  /** Said once to the user, e.g. that the server's host key was saved. */
+  notice?: string;
   /** PID of the runner process executing this job. */
   pid?: number;
 }

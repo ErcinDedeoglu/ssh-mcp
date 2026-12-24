@@ -5,6 +5,7 @@ import {
   resolveTimeoutMs,
   resolveStallTimeoutMs,
 } from '../actions/shell-acquisition.js';
+import type { JobMeta } from '../ssh/job/job-store.js';
 import { sanitizeError } from '../output/redaction.js';
 
 export interface RunJobOptions {
@@ -26,11 +27,11 @@ export async function runJob(
   const deps = buildCliDeps();
   const store = deps.jobStore!;
 
-  const meta = {
+  const meta: JobMeta = {
     id: jobId,
     serverId,
     command,
-    status: 'running' as const,
+    status: 'running',
     startedAt: Date.now(),
     pid: process.pid,
   };
@@ -68,6 +69,10 @@ export async function runJob(
       });
       return 1;
     }
+
+    // The runner has no terminal; `job check` shows the notice instead
+    meta.notice = connection.session.takeHostKeyNotice();
+    if (meta.notice) store.save(meta);
 
     const { shell } = await getOrCreateShell(
       serverId,

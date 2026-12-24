@@ -39,6 +39,7 @@ vi.mock('node:fs', () => ({
 }));
 vi.mock('../../../src/config/loader.js', () => ({
   loadConfig: () => JSON.parse(JSON.stringify(mockConfig)),
+  getServerConfigPath: () => undefined,
 }));
 vi.mock('../../../src/ssh/shell/session/shell-session.js', () => ({
   ShellSession: vi.fn().mockImplementation(() => ({

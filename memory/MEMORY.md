@@ -16,7 +16,7 @@ Index only. Keep ≤200 lines / 25 KB. Details live in linked files. Memory is a
 - Name: ssh-mcp
 - Stack: TypeScript, Node 22+, Vitest, bun
 - Constraints: one binary, zero runtime dependencies; files up to 200 lines ([NOTES.md](NOTES.md))
-- Open security gap: SSH host keys are not verified ([SECURITY.md](../docs/SECURITY.md))
+- Host key check: trust on first use, changed key refused ([SECURITY.md](../docs/SECURITY.md))
 
 ## Lessons
 

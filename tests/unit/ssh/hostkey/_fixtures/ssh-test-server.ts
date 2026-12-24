@@ -1,0 +1,78 @@
+// A real in-process SSH server whose host keys can be chosen, and a temporary home for the key files.
+import * as fs from 'node:fs';
+import type { AddressInfo, Socket } from 'node:net';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import ssh2 from 'ssh2';
+import type { ServerConfig } from '../../../../../src/config/types.js';
+
+export interface TestHostKey {
+  privateKey: string;
+  /** Raw public key blob, as ssh2 hands it to the verifier. */
+  blob: Buffer;
+  /** `<type> <base64>`, as in known_hosts. */
+  line: string;
+}
+
+export function createHostKey(type: 'ed25519' | 'rsa' = 'ed25519'): TestHostKey {
+  const pair =
+    type === 'rsa'
+      ? ssh2.utils.generateKeyPairSync('rsa', { bits: 2048 })
+      : ssh2.utils.generateKeyPairSync('ed25519');
+  const line = pair.public.trim().split(' ').slice(0, 2).join(' ');
+  return { privateKey: pair.private, line, blob: Buffer.from(line.split(' ')[1], 'base64') };
+}
+
+export class TestSshServer {
+  authAttempts = 0;
+  connections = 0;
+  port = 0;
+  private server: ssh2.Server | undefined;
+  private sockets = new Set<Socket>();
+
+  async start(keys: TestHostKey[]): Promise<void> {
+    const server = new ssh2.Server({ hostKeys: keys.map((k) => k.privateKey) }, (client) => {
+      client.on('authentication', (ctx) => {
+        this.authAttempts++;
+        ctx.accept();
+      });
+      client.on('error', () => undefined); // Refused handshakes are what we test
+    });
+    // The net.Server underneath gives the raw sockets, to cut a connection
+    const raw = (server as unknown as { _srv: NodeJS.EventEmitter })._srv;
+    raw.on('connection', (socket: Socket) => {
+      this.connections++;
+      this.sockets.add(socket);
+      socket.on('close', () => this.sockets.delete(socket));
+    });
+    await new Promise<void>((resolve) => server.listen(this.port, '127.0.0.1', resolve));
+    this.port = (server.address() as AddressInfo).port;
+    this.server = server;
+  }
+
+  async stop(): Promise<void> {
+    const server = this.server;
+    if (!server) return;
+    this.server = undefined;
+    const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+    for (const socket of this.sockets) socket.destroy();
+    await closed;
+  }
+
+  config(overrides: Partial<ServerConfig> = {}): ServerConfig {
+    return {
+      id: 'box',
+      host: '127.0.0.1',
+      port: this.port,
+      username: 'tester',
+      auth: { password: 'secret' },
+      ...overrides,
+    };
+  }
+}
+
+export function createTempHome(): string {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ssh-mcp-hostkey-'));
+  fs.mkdirSync(path.join(home, '.ssh'));
+  return home;
+}

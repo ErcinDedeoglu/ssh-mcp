@@ -1,6 +1,6 @@
-import { SessionKeeper } from '../ssh/session/session.js';
 import { createJumpStream } from '../ssh/session/jump-stream.js';
 import { ensureConnected, connectionFailure, refreshConfig } from './ensure-connected.js';
+import { createSession } from './session-factory.js';
 import { failureFrom, type ActionDeps, type ActionOutcome } from './types.js';
 
 const JUMP_CONNECTION_NO_RECONNECT = 0;
@@ -71,18 +71,10 @@ export async function jumpConnect(
 
     const jumpStream = await createJumpStream(jumpSession, targetConfig.host, targetConfig.port);
 
-    const sessionOptions = {
-      idleTimeoutMs:
-        (targetConfig.timeouts?.idle ?? deps.config.defaults?.timeouts?.idle ?? 900) * 1000,
-      maxReconnectAttempts: JUMP_CONNECTION_NO_RECONNECT,
+    const targetSession = createSession(targetConfig, deps, {
+      jumpServerId,
       jumpStream,
-      keys: deps.config.keys,
-    };
-
-    const targetSession = new SessionKeeper(targetConfig, sessionOptions);
-    targetSession.on('disconnected', () => {
-      deps.forwardRegistry.removeByServer(targetServerId);
-      deps.remoteForwardRegistry.removeByServer(targetServerId);
+      maxReconnectAttempts: JUMP_CONNECTION_NO_RECONNECT,
     });
     await targetSession.connect();
     deps.pool.add(targetSession);

@@ -14,6 +14,7 @@ E2E test suite for SSH functionality. Requires Docker. ~40 test files + setup mo
 | File | Purpose |
 |------|---------|
 | `../global-setup.ts` | Docker lifecycle per shard, port injection |
+| `../isolated-home.setup.ts` | Empty `HOME`, so your `~/.ssh/known_hosts` cannot decide a test |
 | `ssh.setup.ts` | `createTestContext`, `isDockerRunning`, `executeCommand`, `getShardPorts` |
 | `port-forward.setup.ts`, `remote-forward.setup.ts` | Forwarding setup and TCP servers |
 | `cli.helpers.ts` | Runs the built CLI |

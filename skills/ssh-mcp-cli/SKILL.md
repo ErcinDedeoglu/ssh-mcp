@@ -36,7 +36,7 @@ This guide is version-matched to the `version:` in the frontmatter. Before relyi
 - **`exec` joins arguments with spaces (like `ssh`).** For shell operators, pipes, or quotes, pass the command as ONE quoted string: `ssh-mcp exec srv "sh -c 'exit 7'"`.
 - **Exit code = remote exit code.** Non-zero means the remote command failed — check `stderr` in the JSON payload, don't retry blindly.
 - **Long-running or silent commands**: add `--stall-timeout 0` (disables the 10s no-output timeout). For commands >5min, use background jobs (below).
-- **Errors are structured.** `server_not_found` → re-run `servers`. `connection_failed` → host/port issue, surface the `reason`. Never print config contents (contains credentials).
+- **Errors are structured.** `server_not_found` → re-run `servers`. `connection_failed` → host/port issue, surface the `reason`. `host_key_rejected` → stop: do not retry, edit config or known-hosts files, or set `hostKeyCheck`; show the user the reason. Only they run `ssh-mcp trust <id>`, in their own terminal. Never print config contents (contains credentials).
 
 ### Command Reference
 
@@ -45,6 +45,7 @@ ssh-mcp servers [--json]                     # list servers: id, host, port, use
 ssh-mcp status <id> [--json]                 # connection health (auto-connects)
   # → connected, idle, idleWarning, reconnecting, reconnectAttempt,
   #   lastActivityMs, lastActivityAgo (human string)
+ssh-mcp trust <id> [--via <jumpId>]          # USER ONLY: accept a changed host key
 ssh-mcp exec <id> <cmd...> [--json]          # run command; exit code propagates
   --timeout <sec>                            # command timeout (default 60)
   --stall-timeout <sec>                      # 0 = allow silent long-runners

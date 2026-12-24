@@ -41,6 +41,7 @@ vi.mock('node:fs', () => ({
 }));
 vi.mock('../../../src/config/loader.js', () => ({
   loadConfig: () => JSON.parse(JSON.stringify(mockConfig)),
+  getServerConfigPath: () => undefined,
 }));
 
 function getMockClient(index: number): EventEmitter & { forwardOut: ReturnType<typeof vi.fn> } {

@@ -3,11 +3,11 @@
 ## Chain
 
 - Up: `../AGENTS.md`
-- Down: (none)
+- Down: `commands/AGENTS.md`
 
 ## Overview
 
-Commander-based CLI. One-shot per invocation (no daemon): each command builds `ActionDeps` via `buildCliDeps()`, calls the shared action, prints the result, then `cleanupCli()` disconnects. Every command honors global `--json`.
+Commander-based CLI. One-shot per invocation (no daemon): each command builds `ActionDeps` via `buildCliDeps()`, calls the shared action, prints the result, then `cleanupCli()` disconnects. Every command except `trust` honors global `--json`.
 
 ## Structure
 
@@ -30,6 +30,7 @@ Commander-based CLI. One-shot per invocation (no daemon): each command builds `A
 | `servers`                                     | listServers                         | human table or `--json`                     |
 | `exec <id> <cmd...> [--bg]`                   | executeCommand / launchBackgroundJob| exit code = remote exit code; `--stdin`     |
 | `job list/check/cancel`                       | checkJob / cancelJob                | reads JobStore (disk)                       |
+| `trust <id> [--via <jumpId>]`                 | inspectHostKey                      | saves a key only after `yes` at a terminal; never expose it as an MCP tool |
 | `upload` / `download`                         | uploadFile / downloadFile           |                                             |
 | `status <id>`                                 | connectionStatus                    | auto-connects                               |
 | `jump <jump> <target> [cmd...]`               | jumpConnect (+ executeCommand)      | verify-only when no command                 |
