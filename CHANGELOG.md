@@ -7,14 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-24
+
+### Security
+
+- SSH host key check, on by default: the first key of a server is saved, a changed key is refused
+  before any credential is sent. Keys in `~/.ssh/known_hosts` are honored, so an outdated entry
+  there now blocks a connection. Accept a new key with `ssh-mcp trust <server>`; opt out per
+  server with `"hostKeyCheck": "off"`
+- New error `host_key_rejected`; `exec` and `job check` carry a `notice` when a key was saved
+
+### Fixed
+
+- Building on Windows works: the bundler no longer passes its banner through the shell
+
 ### Changed
 
+- docs/SECURITY.md now lists the protections that are not implemented
 - Internal: `src/ssh` is grouped into session, shell, forward, job and transfer; `src/utils` became
-  `src/output` and `src/package`. No change to tools, commands or responses
-- Building on Windows works: the bundler no longer passes its banner through the shell
+  `src/output` and `src/package`. No change to tools or commands
 - Commit hooks moved from Husky and lint-staged to `.githooks/`
-- docs/SECURITY.md now lists the protections that are not implemented, SSH host key
-  verification among them
+
+## [1.6.2] and earlier 1.x releases - 2026-08-21
+
+### Changed
+
 - Project configs (.ssh-mcp.json) may be git-tracked: permission check
   relaxes to no group/other WRITE (0644 after checkout is fine);
   central config still requires 0600
@@ -26,11 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- SSH host key check, on by default: the first key of a server is saved, a changed key is refused
-  before any credential is sent. Keys in `~/.ssh/known_hosts` are honored, so an outdated entry
-  there now blocks a connection. Accept a new key with `ssh-mcp trust <server>`; opt out per
-  server with `"hostKeyCheck": "off"`
-- New error `host_key_rejected`; `exec` and `job check` carry a `notice` when a key was saved
 - New auth options: `"auth": { "agent": true }` (SSH agent / 1Password / Vault -
   zero secrets in config) and `~` expansion for key file paths
   (`"privateKey": "~/.ssh/id_ed25519"`). Known caveat: macOS Secure Keychain

@@ -1,0 +1,21 @@
+# 2026-12-24 — release
+
+## Context 4bc50c73cad3
+
+<!-- agent-kit:context:begin -->
+Branch: v1.0
+Revision: 4bc50c73cad3a2760e9e1fc583fffe58b0c18ad1
+Scope: checkout
+Verification: not-recorded
+Integration: unknown
+Target: unknown
+Integration-evidence: none
+Deployment: unknown
+Owner: repository
+<!-- agent-kit:context:end -->
+
+- [branch: v1.0] [rev: 4bc50c73cad3] Prepared 1.7.0: the user approved exempting the generated dist/ from the size rule (2026-12-24, "Yes, exempt dist/"), because release tags carry the build.
+- [branch: v1.0] [rev: 4bc50c73cad3] scripts/release.sh now records the evidence the commit gates ask for.
+- [branch: v1.0] [rev: 4bc50c73cad3] Memory: reviewed; unchanged.
+- [branch: v1.0] [rev: 4bc50c73cad3] Lessons: reviewed; no new lessons.
+- [branch: v1.0] [rev: 4bc50c73cad3] Decisions: reviewed; no new decisions.
