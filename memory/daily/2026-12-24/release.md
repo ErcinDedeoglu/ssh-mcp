@@ -76,3 +76,22 @@ Owner: repository
 - [branch: v1.0] [rev: b23a16e470cb] Memory: reviewed; unchanged.
 - [branch: v1.0] [rev: b23a16e470cb] Lessons: reviewed; no new lessons.
 - [branch: v1.0] [rev: b23a16e470cb] Decisions: reviewed; no new decisions.
+
+## Context b35e3372407a
+
+<!-- agent-kit:context:begin -->
+Branch: v1.0
+Revision: b35e3372407ad494c1d186453dfafff9d5ab8d0e
+Scope: checkout
+Verification: not-recorded
+Integration: unknown
+Target: unknown
+Integration-evidence: none
+Deployment: unknown
+Owner: repository
+<!-- agent-kit:context:end -->
+
+- [branch: v1.0] [rev: b35e3372407a] Release v1.7.1: lint, build and unit tests passed in scripts/release.sh.
+- [branch: v1.0] [rev: b35e3372407a] Memory: reviewed; unchanged.
+- [branch: v1.0] [rev: b35e3372407a] Lessons: reviewed; no new lessons.
+- [branch: v1.0] [rev: b35e3372407a] Decisions: reviewed; no new decisions.
