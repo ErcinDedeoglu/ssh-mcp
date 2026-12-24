@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Multi-line commands on bash, zsh and other POSIX shells no longer mix internal markers
+  (`__MCP_PROMPT__`, `__MCP_PROMPT2__`) into their output
+- Logins whose profile resets the prompt through `PROMPT_COMMAND` no longer time out
+
 ### Changed
 
 - Shorter `description` in the shipped agent skill, because agents load it in every session

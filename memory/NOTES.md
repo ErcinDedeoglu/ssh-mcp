@@ -23,4 +23,6 @@ Context: [daily evidence](daily/2026-12-23/agent-kit-setup.md), checkout v1.0 at
 - `tests/unit/cli/main-nudge.test.ts` runs `dist/index.js`, so unit tests fail on a checkout that was never built.
 - `scripts/bundle.mjs` lists the `src/` folders to delete from `dist/`; a folder missing there ships to npm.
 - Vitest does not report a `vi.mock` path that matches no file; the real module runs (probe test, 2026-12-23).
+- POSIX shells get prompts that print nothing; a printed `MCP_PROMPT` says once that the shell is ready. On Windows it is still the prompt.
+- Open bug, also in 1.7.1: a command that ends in a heredoc terminator, a `#` comment or a line break stalls, because the end marker is appended to its last line. Putting the marker on a line of its own is no fix: a command that reads stdin would swallow it.
 - Deeper import paths make Prettier wrap imports, which can push a file near the 200-line limit over it.

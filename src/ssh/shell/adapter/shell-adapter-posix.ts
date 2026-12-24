@@ -1,7 +1,7 @@
 // POSIX (bash/sh/zsh) shell adapter.
 import type { ShellAdapter } from './shell-adapter.js';
 import type { ConcreteShellType } from '../../../config/types.js';
-import { MCP_PROMPT, MCP_PROMPT_CONTINUATION } from '../mcp-prompt.js';
+import { MCP_PROMPT } from '../mcp-prompt.js';
 
 export class PosixShellAdapter implements ShellAdapter {
   readonly shellType: ConcreteShellType = 'posix';
@@ -9,14 +9,24 @@ export class PosixShellAdapter implements ShellAdapter {
   readonly lineEnding = '\n';
   readonly exitCommand = 'exit';
 
+  /**
+   * The shell prompts between the lines of a multi-line command, inside its output, so both
+   * prompts must print nothing. PS1 expands to nothing instead of being empty, because startup
+   * scripts take an empty PS1 for a non-interactive shell.
+   */
   buildInitCommands(): string {
     return [
-      `export PS1="${MCP_PROMPT}"`,
-      `export PS2="${MCP_PROMPT_CONTINUATION}"`,
+      // zsh: expand PS1, and stop its line editor from echoing and padding
+      '[ -z "${ZSH_VERSION-}" ] || setopt promptsubst nozle nopromptcr nopromptsp',
+      'unset PROMPT_COMMAND',
+      "export PS1='${__MCP_NONE-}'",
+      "export PS2=''",
       'export TERM=dumb',
       'export DEBIAN_FRONTEND=noninteractive',
       'unset HISTFILE',
       'stty -echo 2>/dev/null || true',
+      // Says once that the shell is ready; split so that the echoed line does not match
+      `printf '%s%s\\n' ${MCP_PROMPT.slice(0, 6)} ${MCP_PROMPT.slice(6)}`,
     ].join('; ');
   }
 

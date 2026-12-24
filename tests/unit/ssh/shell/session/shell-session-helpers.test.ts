@@ -80,10 +80,11 @@ describe('shell-session helper functions', () => {
   });
 
   describe('posix adapter buildInitCommands', () => {
-    it('includes PS1 with MCP_PROMPT', () => {
+    it('sets a silent PS1', () => {
       const adapter = createShellAdapter('posix');
       const init = adapter.buildInitCommands();
-      expect(init).toContain(`PS1="${MCP_PROMPT}"`);
+      expect(init).toContain("PS1='${__MCP_NONE-}'");
+      expect(init).not.toContain(MCP_PROMPT);
     });
 
     it('sets TERM to dumb', () => {
