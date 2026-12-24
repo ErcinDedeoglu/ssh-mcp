@@ -38,3 +38,22 @@ Owner: repository
 - [branch: v1.0] [rev: 381f09c6a769] Memory: reviewed; unchanged.
 - [branch: v1.0] [rev: 381f09c6a769] Lessons: reviewed; no new lessons.
 - [branch: v1.0] [rev: 381f09c6a769] Decisions: reviewed; no new decisions.
+
+## Context 53c1b7671458
+
+<!-- agent-kit:context:begin -->
+Branch: v1.0
+Revision: 53c1b76714583b645d6d1405a70ff10485db6968
+Scope: checkout
+Verification: not-recorded
+Integration: unknown
+Target: unknown
+Integration-evidence: none
+Deployment: unknown
+Owner: repository
+<!-- agent-kit:context:end -->
+
+- [branch: v1.0] [rev: 53c1b7671458] 1.7.0 is on npm and installed on this Mac. The installed copy refused a changed key with no login attempt; a key placed in known_hosts is enforced on the first connection.
+- [branch: v1.0] [rev: 53c1b7671458] Memory: reviewed; unchanged.
+- [branch: v1.0] [rev: 53c1b7671458] Lessons: reviewed; no new lessons.
+- [branch: v1.0] [rev: 53c1b7671458] Decisions: reviewed; no new decisions.

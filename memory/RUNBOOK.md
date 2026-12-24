@@ -11,7 +11,7 @@ evidence. Commands not executed and observed stay `UNVERIFIED`.
 |------|--------------------------------|--------|----------|
 | Lint, build, unit tests | `bun run lint`, `bun run build`, `bun run test`, in that order | VERIFIED 2026-12-23 | 754 tests passed; [daily](daily/2026-12-23/agent-kit-setup.md) |
 | SSH end-to-end tests | `SHARDS=4 bun run test:e2e`; needs Docker and free ports 2222-5224; removes its containers | VERIFIED 2026-12-23 | 4 of 4 shards passed in 101 s |
-| Release | `scripts/release.sh patch`, `minor` or `major` | UNVERIFIED | Not run; its build step now precedes the tests |
+| Release | `scripts/release.sh patch`, `minor` or `major`, from a clean `v1.0` with green CI. Move the changelog entries under the new version first. The pushed `v*` tag publishes to npm at once; npm listed the version about two minutes after the job | VERIFIED 2026-12-24 | v1.7.0; [daily](daily/2026-12-24/release.md) |
 
 ## Recovery
 
