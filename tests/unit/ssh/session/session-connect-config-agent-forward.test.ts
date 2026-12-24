@@ -1,4 +1,4 @@
-// Tests for SSH agent forwarding configuration in buildSshConnectConfig.
+// buildSshConnectConfig offers the agent but never forwards it: only a shell may ask for that.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { buildSshConnectConfig } from '../../../../src/ssh/session/session-connect-config.io.js';
 import type { ServerConfig } from '../../../../src/config/types.js';
@@ -39,16 +39,16 @@ describe('buildSshConnectConfig - agent forwarding', () => {
   });
 
   describe('when agentForward is not set', () => {
-    it('enables agentForward when SSH_AUTH_SOCK is available', () => {
+    it('offers the agent without forwarding it when SSH_AUTH_SOCK is available', () => {
       process.env.SSH_AUTH_SOCK = '/tmp/ssh-agent.sock';
       const config = createServerConfig({ password: 'secret' });
       const result = buildSshConnectConfig(config, mockOptions);
 
-      expect(result.agentForward).toBe(true);
+      expect(result.agentForward).toBe(false);
       expect(result.agent).toBe('/tmp/ssh-agent.sock');
     });
 
-    it('disables agentForward when SSH_AUTH_SOCK is not available', () => {
+    it('offers no agent when SSH_AUTH_SOCK is not available', () => {
       delete process.env.SSH_AUTH_SOCK;
       const config = createServerConfig({ password: 'secret' });
       const result = buildSshConnectConfig(config, mockOptions);
@@ -76,16 +76,16 @@ describe('buildSshConnectConfig - agent forwarding', () => {
   });
 
   describe('when agentForward is true', () => {
-    it('enables agentForward when SSH_AUTH_SOCK is available', () => {
+    it('offers the agent without forwarding it when SSH_AUTH_SOCK is available', () => {
       process.env.SSH_AUTH_SOCK = '/tmp/ssh-agent.sock';
       const config = createServerConfig({ password: 'secret' }, true);
       const result = buildSshConnectConfig(config, mockOptions);
 
-      expect(result.agentForward).toBe(true);
+      expect(result.agentForward).toBe(false);
       expect(result.agent).toBe('/tmp/ssh-agent.sock');
     });
 
-    it('disables agentForward when SSH_AUTH_SOCK is not set', () => {
+    it('offers no agent when SSH_AUTH_SOCK is not set', () => {
       delete process.env.SSH_AUTH_SOCK;
       const config = createServerConfig({ password: 'secret' }, true);
       const result = buildSshConnectConfig(config, mockOptions);
@@ -99,7 +99,7 @@ describe('buildSshConnectConfig - agent forwarding', () => {
       const config = createServerConfig({ password: 'mypassword' }, true);
       const result = buildSshConnectConfig(config, mockOptions);
 
-      expect(result.agentForward).toBe(true);
+      expect(result.agentForward).toBe(false);
       expect(result.agent).toBe('/run/user/1000/ssh-agent.sock');
       expect(result.password).toBe('mypassword');
     });
@@ -115,7 +115,7 @@ describe('buildSshConnectConfig - agent forwarding', () => {
       );
       const result = buildSshConnectConfig(config, mockOptions);
 
-      expect(result.agentForward).toBe(true);
+      expect(result.agentForward).toBe(false);
       expect(result.agent).toBe('/run/user/1000/ssh-agent.sock');
       expect(result.privateKey).toBe(
         '-----BEGIN OPENSSH PRIVATE KEY-----\ntest\n-----END OPENSSH PRIVATE KEY-----',

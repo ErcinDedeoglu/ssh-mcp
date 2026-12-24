@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { parseKnownHosts } from '../../../../src/ssh/hostkey/openssh-known-hosts.js';
-import { createHostKey } from './_fixtures/ssh-test-server.js';
+import { createHostKey } from '../_fixtures/ssh-test-server.js';
 
 describe('parseKnownHosts', () => {
   const { line: key, blob } = createHostKey();

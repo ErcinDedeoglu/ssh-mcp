@@ -39,7 +39,8 @@ export function buildSshConnectConfig(
     keepaliveCountMax: options.keepaliveCountMax,
     sock: options.jumpStream,
     agent: agentAvailable ? agentSocketPath : undefined,
-    agentForward: agentAvailable,
+    // true here would forward the agent into every shell; createShellStream() asks per shell
+    agentForward: false,
     ...options.hostKeys?.connectOptions(),
   };
 
@@ -67,7 +68,7 @@ export function buildSshConnectConfig(
       );
     }
     // Agent already attached in baseConfig; ssh2 offers the agent's loaded keys
-    return { ...baseConfig, agent: agentSocketPath, agentForward: false };
+    return { ...baseConfig, agent: agentSocketPath };
   }
 
   throw new Error('Invalid authentication configuration');

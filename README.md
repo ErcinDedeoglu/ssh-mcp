@@ -223,7 +223,7 @@ Agent forwarding lets you use your local SSH keys on remote servers (e.g., for g
 | `false`               | any                 | Disabled (blocked) |
 
 - **Config level**: Permission gate. Set `false` to block agent forwarding entirely for a server.
-- **Tool level**: Request flag. Pass `true` to enable for that command.
+- **Tool level**: Request flag. Pass `true` to enable it. In MCP mode the shell stays open, so later commands on that server have it too, until you `disconnect`. A CLI `exec` ends with its command.
 
 ```json
 {

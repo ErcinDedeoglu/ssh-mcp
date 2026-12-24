@@ -4,7 +4,7 @@ import type { AddressInfo, Socket } from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import ssh2 from 'ssh2';
-import type { ServerConfig } from '../../../../../src/config/types.js';
+import type { ServerConfig } from '../../../../src/config/types.js';
 
 export interface TestHostKey {
   privateKey: string;
@@ -26,6 +26,9 @@ export function createHostKey(type: 'ed25519' | 'rsa' = 'ed25519'): TestHostKey 
 export class TestSshServer {
   authAttempts = 0;
   connections = 0;
+  agentRequests = 0;
+  /** Like sshd for a key limited with `restrict`. */
+  refuseAgentForwarding = false;
   port = 0;
   private server: ssh2.Server | undefined;
   private sockets = new Set<Socket>();
@@ -37,6 +40,16 @@ export class TestSshServer {
         ctx.accept();
       });
       client.on('error', () => undefined); // Refused handshakes are what we test
+      client.on('session', (acceptSession) => {
+        const session = acceptSession();
+        session.on('pty', (accept) => accept?.());
+        session.on('shell', (accept) => accept());
+        session.on('auth-agent', (accept, reject) => {
+          this.agentRequests++;
+          if (this.refuseAgentForwarding) reject?.();
+          else accept?.();
+        });
+      });
     });
     // The net.Server underneath gives the raw sockets, to cut a connection
     const raw = (server as unknown as { _srv: NodeJS.EventEmitter })._srv;

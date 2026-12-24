@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HostKeyStore } from '../../../../src/ssh/hostkey/host-key-store.js';
 import { judgeHostKey } from '../../../../src/ssh/hostkey/host-key-trust.js';
-import { createHostKey, createTempHome } from './_fixtures/ssh-test-server.js';
+import { createHostKey, createTempHome } from '../_fixtures/ssh-test-server.js';
 
 const owner = { serverId: 'staging', host: '10.0.0.1', port: 22 };
 

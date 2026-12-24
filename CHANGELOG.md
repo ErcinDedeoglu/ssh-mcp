@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- SSH agent forwarding happens only when a command asks for it (`--agent-forward`, `agentForward:
+  true`). Until now every command shell forwarded the local agent whenever `SSH_AUTH_SOCK` was set,
+  so root on the server could use the keys loaded in it while the connection was open
+
+### Fixed
+
+- Commands work on servers that refuse agent forwarding, e.g. logins limited with `restrict`
+
 ## [1.7.0] - 2026-12-24
 
 ### Security

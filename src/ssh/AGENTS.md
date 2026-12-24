@@ -97,6 +97,8 @@ Shell adapters abstract command wrapping and initialization across shell types:
 
 **Never create a `SessionKeeper` in product code** except through `createSession()` (`src/actions/session-factory.ts`): without its verifier any host key is accepted.
 
+**Never set `agentForward` on the connection**: ssh2 then forwards the user's agent into every shell. Pass it to `createShellStream()`.
+
 **Never block in connect()** - always use async/await with timeouts.
 
 **Never log credentials** - auth info handled only in `session/session-connect-config.io.ts`.

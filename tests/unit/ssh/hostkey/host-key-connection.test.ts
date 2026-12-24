@@ -6,7 +6,7 @@ import { hostKeyFingerprint } from '../../../../src/ssh/hostkey/host-key.js';
 import { HostKeyStore } from '../../../../src/ssh/hostkey/host-key-store.js';
 import { HostKeyVerifier } from '../../../../src/ssh/hostkey/host-key-verifier.js';
 import { SessionKeeper } from '../../../../src/ssh/session/session.js';
-import { createHostKey, createTempHome, TestSshServer } from './_fixtures/ssh-test-server.js';
+import { createHostKey, createTempHome, TestSshServer } from '../_fixtures/ssh-test-server.js';
 
 const home = vi.hoisted(() => ({ dir: '' }));
 vi.mock('../../../../src/config/path.js', () => ({
