@@ -19,3 +19,22 @@ Owner: repository
 - [branch: v1.0] [rev: 4bc50c73cad3] Memory: reviewed; unchanged.
 - [branch: v1.0] [rev: 4bc50c73cad3] Lessons: reviewed; no new lessons.
 - [branch: v1.0] [rev: 4bc50c73cad3] Decisions: reviewed; no new decisions.
+
+## Context 381f09c6a769
+
+<!-- agent-kit:context:begin -->
+Branch: v1.0
+Revision: 381f09c6a769b737c99d6592f1eef600a506379b
+Scope: checkout
+Verification: not-recorded
+Integration: unknown
+Target: unknown
+Integration-evidence: none
+Deployment: unknown
+Owner: repository
+<!-- agent-kit:context:end -->
+
+- [branch: v1.0] [rev: 381f09c6a769] Release v1.7.0: lint, build and unit tests passed in scripts/release.sh.
+- [branch: v1.0] [rev: 381f09c6a769] Memory: reviewed; unchanged.
+- [branch: v1.0] [rev: 381f09c6a769] Lessons: reviewed; no new lessons.
+- [branch: v1.0] [rev: 381f09c6a769] Decisions: reviewed; no new decisions.
