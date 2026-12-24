@@ -1,7 +1,7 @@
 ---
 name: ssh-mcp-cli
 version: 1.6.2
-description: MUST USE the ssh-mcp CLI to run commands on, upload or download files to, check status of, or port-forward to remote servers.
+description: "MUST USE the ssh-mcp CLI to run commands on, upload or download files to, check status of, or port-forward to remote servers."
 requires:
   bins: ["ssh-mcp"]
 ---
