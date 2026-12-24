@@ -95,3 +95,22 @@ Owner: repository
 - [branch: v1.0] [rev: b35e3372407a] Memory: reviewed; unchanged.
 - [branch: v1.0] [rev: b35e3372407a] Lessons: reviewed; no new lessons.
 - [branch: v1.0] [rev: b35e3372407a] Decisions: reviewed; no new decisions.
+
+## Context 34475d119e5b
+
+<!-- agent-kit:context:begin -->
+Branch: detached
+Revision: 34475d119e5bdeb7f462a11d127523d2bb59fa0a
+Scope: checkout
+Verification: not-recorded
+Integration: unknown
+Target: unknown
+Integration-evidence: none
+Deployment: unknown
+Owner: repository
+<!-- agent-kit:context:end -->
+
+- [branch: detached] [rev: 34475d119e5b] Tag snapshot of v1.7.1 with the built dist/.
+- [branch: detached] [rev: 34475d119e5b] Memory: reviewed; unchanged.
+- [branch: detached] [rev: 34475d119e5b] Lessons: reviewed; no new lessons.
+- [branch: detached] [rev: 34475d119e5b] Decisions: reviewed; no new decisions.
