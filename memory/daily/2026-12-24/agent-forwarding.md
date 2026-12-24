@@ -19,3 +19,22 @@ Owner: repository
 - [branch: v1.0] [rev: 896300c91fee] Memory: reviewed; unchanged.
 - [branch: v1.0] [rev: 896300c91fee] Lessons: reviewed; no new lessons.
 - [branch: v1.0] [rev: 896300c91fee] Decisions: reviewed; no new decisions.
+
+## Context 551d40ff1882
+
+<!-- agent-kit:context:begin -->
+Branch: v1.0
+Revision: 551d40ff18829821779453105176bffac8cb16f9
+Scope: checkout
+Verification: not-recorded
+Integration: unknown
+Target: unknown
+Integration-evidence: none
+Deployment: unknown
+Owner: repository
+<!-- agent-kit:context:end -->
+
+- [branch: v1.0] [rev: 551d40ff1882] CI on 551d40f failed once on macOS: ssh2 generated a malformed ed25519 test key. The test server now regenerates such keys; product code generates none.
+- [branch: v1.0] [rev: 551d40ff1882] Memory: reviewed; unchanged.
+- [branch: v1.0] [rev: 551d40ff1882] Lessons: reviewed; no new lessons.
+- [branch: v1.0] [rev: 551d40ff1882] Decisions: reviewed; no new decisions.

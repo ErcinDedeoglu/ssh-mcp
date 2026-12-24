@@ -14,11 +14,19 @@ export interface TestHostKey {
   line: string;
 }
 
+function generateKeyPair(type: 'ed25519' | 'rsa'): { private: string; public: string } {
+  for (;;) {
+    const pair =
+      type === 'rsa'
+        ? ssh2.utils.generateKeyPairSync('rsa', { bits: 2048 })
+        : ssh2.utils.generateKeyPairSync('ed25519');
+    // ssh2 1.17 now and then writes a key it cannot read back
+    if (!(ssh2.utils.parseKey(pair.private) instanceof Error)) return pair;
+  }
+}
+
 export function createHostKey(type: 'ed25519' | 'rsa' = 'ed25519'): TestHostKey {
-  const pair =
-    type === 'rsa'
-      ? ssh2.utils.generateKeyPairSync('rsa', { bits: 2048 })
-      : ssh2.utils.generateKeyPairSync('ed25519');
+  const pair = generateKeyPair(type);
   const line = pair.public.trim().split(' ').slice(0, 2).join(' ');
   return { privateKey: pair.private, line, blob: Buffer.from(line.split(' ')[1], 'base64') };
 }
