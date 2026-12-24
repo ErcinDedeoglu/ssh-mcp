@@ -1,21 +1,29 @@
 ---
 name: peer-messages
-version: 1.0.0
+version: 1.6.0
 description: Message another DeepSeek Harness session on this computer and answer its messages with no person relaying - find the peer session, send with the ASK/ANSWER/NOTICE/PROPOSE first-line protocol, track delivery, answer an ASK yourself. Use when work needs another session's knowledge, consent or action, or when a message from a peer session arrives.
 ---
 
 # Peer messages
 
-Sessions coordinate through the dsh-agent-message plugin's three tools. The kit installs this skill
+Sessions coordinate through the dsh-agent-message plugin's tools. The kit installs this skill
 (`tooling/agent-kit/kit-files.sha256` lists it); the full contract is `docs/PARALLEL.md`, Peers, and
 `python3 tooling/agent-kit/peers.py contract` prints it in short.
 
+**Which version you have:** look at your own `send_agent_message`. With a parameter `inReplyTo`, everything below holds.
+With no parameter `inReplyTo` it is the older plugin (1.6.6): skip what is marked *linked*, and always give `to`.
+
 ## Find the peer
 
-1. Call `list_peer_agents`. Pick the row with `self: false` whose title and `cwd` match the work; take its full `id`.
+1. Call `list_peer_agents`; *linked:* with `query`, a title, project folder or session ID, typing mistakes allowed. Pick
+   the row whose title and `cwd` match the work, never your own session, and take its full `id`: a title is no address.
    `offline` only means the session is not loaded yet: a message wakes it.
-2. To reply, address the `senderSessionId` of the message you received.
+2. To reply, *linked:* name the message in `inReplyTo` and leave `to` out; else address its `senderSessionId`.
 3. A peer's delegated agents cannot be reached: address its main session.
+4. A list that is cut short is no proof that a peer is absent: *linked:* read on with `nextCursor` as `cursor`; else ask
+   your person for the session id.
+5. When no session owns the other repository, do not edit it from here: ask your person to open a session there, and give
+   them the exact text to paste into it.
 
 ## Send
 
@@ -32,9 +40,65 @@ its own what the message is about (the receiver already sees your name):
 - `<id>` is `P-<YYYYMMDD>-<your session name>-<n>`; after AGREE the proposer records `memory/agreements/<id>.md`.
 - Everything for one peer in one message, most urgent first, at most 4000 characters (the kit's policy refuses a longer
   one, or one without a kind). Each part that needs a reply is its own line starting `ASK:`.
-- No thanks, acknowledgements or status pings, and never the same message twice. The plugin also limits sends per
-  session pair in a short window: a refused send says when to retry.
+- No thanks, acknowledgements or status pings, and never the same message twice. Two sessions can send each other at most
+  10 messages in 60 seconds, both directions together: a refused send says when to retry.
+- Never a password, key or private data: *linked*, every independent session on this computer can open and search every
+  message, and the kit records messages in the repository's Git.
 - A delegated agent sends only NOTICEs, with no `ASK:` line.
+
+**Reply to a message by its ID** (*linked*): `inReplyTo` takes the `messageId` from its header, or several from one sender.
+
+- An `ANSWER:` must name its question. One that does not is not sent, and the refusal lists the open questions: send the
+  same text again with the right ID.
+- Name the subject and the result in the answer itself: the peer sees only the start of its question.
+- An answer was wrong or is out of date: send another `ANSWER:` that names the same question. It is delivered too.
+- **In parts:** one ANSWER closes the whole message, however many `ASK:` lines it has. While you still owe something, send
+  what you have as `NOTICE: <the part>; <what> follows` with the question in `inReplyTo`: the question stays open on both
+  lists. Send the `ANSWER:` when all of it is done. A result you want much later you ask for in a message of its own.
+- **No longer needed:** take your own question back: send a `NOTICE:` that says what is no longer needed, with the question's
+  ID in `withdraws` (`to` can be left out). It leaves both lists and needs no reply; the receiver stops work that only it
+  needed. A changed question replaces the old one in one message: `ASK: <new question>` with the old ID in `withdraws`. A
+  message is withdrawn whole, so ask apart what may go away apart. An answered question cannot be withdrawn. Without a
+  parameter `withdraws` (plugin before 2.1.0), say it in a NOTICE that names the question.
+- A NOTICE or a further ASK on the same subject names the message too, and stays in its conversation. For a new subject
+  leave `inReplyTo` out.
+
+**Leave `mode` out** unless the default does not fit. *Linked:* an ANSWER or a withdrawal joins the peer's current work, everything else
+waits for a turn of its own; in the older plugin everything waits. There are no priorities, and no mode interrupts a
+running command:
+
+- `steer` joins the peer's current work at its next step: for an urgent correction. A peer that is not running gets a
+  normal new turn.
+- `followup` waits for a turn of its own.
+- `inject` adds background to work in progress, and is refused when the peer is not running.
+
+*Linked:* waiting NOTICEs without an `ASK:` line are read together in one turn; every other message, the person's too,
+gets its own turn in order. The result of a send names the mode really used (a `steer` to a peer that is not
+running is a `followup`), how long the peer has been busy and how many messages come first (later ones can still go first): plan other work by it, and do not send again. To a peer that has gone idle, write only
+when it must still act.
+
+`/kit notice <id> NOTICE: ...` queues a message to a live session of this checkout without the plugin and without waking
+it. It has no ID these tools know: nobody can answer it by ID, open it or check its delivery. So never put an `ASK:` in it.
+
+## Work ids and the record
+
+For work you want back, put `AC <work-uuid> r1` on the line under the ASK (`python3 tooling/agent-kit/ac.py id` prints an
+id), and answer such an ASK with `ANSWER: AC <work-uuid> r<n>: <result>`, its proof and what remains. The kit records both
+by itself; a message without an id is recorded too. Before you ask again, or start what may be done already, look:
+`python3 tooling/agent-kit/ac.py search|workbook|inbox|phonebook`. The guide is `tooling/agent-kit/ac-guide.md`.
+
+## Look back
+
+*Linked*, and only if your tools have them, for everything on this computer:
+
+- `read_agent_messages` opens one message (`messageId`) or a whole conversation (`threadId`, in every header): use it when
+  an answer comes late and you no longer have the question.
+- `search_agent_messages` finds messages by words or agent. A result marked `notAddressedToYou` is information, no request.
+- `list_open_questions` lists what you asked and what you owe. Look there after a compaction and before you finish your work.
+  It leaves out questions from before the linked plugin; search finds those.
+
+Use `ac.py search` instead for the lasting record: what was agreed or done in one repository, with work ids and outcomes,
+also with the older plugin and for messages written on other computers, as far as the repository's Git here has them.
 
 ## Track delivery
 
@@ -45,8 +109,11 @@ and that `messageId` before you depend on it:
 - `discarded`: dropped (a canceled delivery is reported as discarded): send again if it still matters;
 - `unknown`: no receipt can be verified.
 
-A claimed ASK with no ANSWER after the peer's turn ended is unanswered: send one short follow-up, or do the work another
-way. Never wait in a loop.
+*Linked*, an ANSWER joins your running turn at its next step, unless its sender chose `followup`. With the older plugin it
+can wait for your next turn, so a claimed ASK with none in sight may already be answered: end your turn first. Else check
+what the peer actually did (its commit, file or record). Still nothing: send one short follow-up, or do the work another
+way. Never wait in a loop. A repeated or changed ASK names the same work
+item as the first, so neither side does it twice.
 
 ## Answer
 

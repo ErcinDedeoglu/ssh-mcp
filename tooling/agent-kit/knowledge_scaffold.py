@@ -14,9 +14,9 @@ _KIT = importlib.util.spec_from_file_location("agent_kit_kit_import", Path(__fil
 if _KIT.name not in sys.modules:  # siblings load by path, under private names (kit_import.py)
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
-(CONFIG, HUB, RECORDS, Tree, resolve, safe_path) = kit.names("knowledge_layout",
-    "CONFIG HUB RECORDS Tree resolve safe_path")
-RULES, render, entry_tag = kit.names("knowledge_context", "RULES render entry_tag")
+(CONFIG, HUB, RECORDS, Tree, daily_logs, resolve, safe_path) = kit.names("knowledge_layout",
+    "CONFIG HUB RECORDS Tree daily_logs resolve safe_path")
+INSTALLED, RULES, render, entry_tag, install_log = kit.names("knowledge_context", "INSTALLED RULES render entry_tag install_log")
 managed_block = kit.load("managed_block")
 
 
@@ -59,9 +59,6 @@ def scaffold(root):
         missing(f"{dest}/MEMORY.md", f"# Memory — {module}\n\nDistilled index; verify facts against code. No verified findings yet.\n")
         missing(f"{dest}/LESSONS.md", f"# Lessons — {module}\n\nNo verified lessons yet. Record Pattern-Key, evidence, confidence and reusable finding.\n")
         missing(f"{dest}/DECISIONS.md", f"# Decisions — {module}\n\nNo decisions recorded. Include rationale, alternatives, authority and evidence.\n")
-        # An installation log is not a fabricated code review. Never append on reinstall.
-        if not any((tree.root / dest / "daily").glob("????-??-??.md")):
-            missing(f"{dest}/daily/{today}.md", f"# {today}\n\n" + render(tree, module) + f"\n- {entry_tag(tree)} Created missing integration knowledge records for `{module}`; code review pending.\n")
 
     def managed(path, tag, body):
         safe_path(tree.root, path)
@@ -104,6 +101,10 @@ def scaffold(root):
         if down not in match.group(1).splitlines():
             body = match.group(1).replace("- Down: (none)", "").rstrip() + "\n" + down + "\n\n"
             writes[parent] = parent_text[:match.start(1)] + body + parent_text[match.end(1):]
+    for module, dest in mapping.items():
+        # An installation log is not a fabricated code review. Never append on reinstall.
+        if not daily_logs(tree, dest) or any(p.startswith(dest + "/") and tree.read(p) != text for p, text in writes.items()):
+            missing(install_log(tree, dest, today), f"# {today}\n\n" + render(tree, module) + f"\n- {entry_tag(tree)} {INSTALLED}\n")
     writes[CONFIG] = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     for path, text in writes.items():
         safe_path(tree.root, path)

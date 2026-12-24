@@ -6,6 +6,9 @@ bundle's size notice says it at write time.)
   instruction_caps.py --grown ROOT < SNAP   init, at the end: a warning for each file init's managed blocks took
                                             past a cap (check.sh's, and the lines, bytes and words docs/QUALITY.md
                                             sets for agent entry files), so it is not the first commit that says it
+  instruction_caps.py --refused ROOT < LINES  the commit hook's hint: the files the size refusals
+                                            LINES name and the prompt to split them with, and the
+                                            folders without an AGENTS.md and the prompt to write it with
   instruction_caps.py --own FILE            `<lines> <bytes> <words>` of an agent entry file's own text: check.sh's
                                             root cap and the repository's quality checker measure these
 
@@ -164,6 +167,60 @@ def grown(root, before):
     return out
 
 
+SPLIT = "tooling/agent-kit/prompts/SPLIT-FILE.prompt"  # what the committing agent does about a size refusal (G960)
+GUIDE = "tooling/agent-kit/prompts/INIT-AGENTS.prompt"  # and about a folder without an AGENTS.md, or no command (G982)
+MISSING = re.compile(r"forgotten AGENTS\.md: (.*?/)(?: \(|$)|no AGENTS\.md command row")
+PATHISH = re.compile(r"(?!/)[\w.@+-]*(?:/[\w.@+-]+)+|\.?[\w-]+(?:\.[\w-]+)*\.[A-Za-z]\w*")
+
+
+def refused(root, lines):
+    """The file each size refusal in LINES is about, once each. Every checker words its line its own way: it is the
+    first thing on the line that is a staged path (whole, spaces too) or a file here, else the first that looks like a
+    path (a submodule's file). A checker's own path counts only when the line names nothing else."""
+    def checker(path):
+        return path.startswith((".githooks/check-", ".githooks/gates.d/"))
+    r = subprocess.run(["git", "-C", str(root), "diff", "--cached", "--name-only", "--no-renames", "-z"],
+                       capture_output=True)
+    staged = [p for p in r.stdout.decode("utf-8", "replace").split("\0") if p]
+    out = []
+    for line in lines:
+        words = [(m.start(), m[0].rstrip(".")) for m in PATHISH.finditer(line)
+                 if not re.search(r"[\w/:]$", line[:m.start()]) and not m[0].startswith("/")]
+        known = [(m.start(), p) for p in staged if p in line
+                 for m in re.finditer(rf"(?<![\w./-]){re.escape(p)}(?![\w/-]|\.\w)", line)]
+        known += [(at, w) for at, w in words if (Path(root) / w).is_file()]
+        best = min(known or words, key=lambda k: (checker(k[1]), k[0], -len(k[1])), default=None)
+        if best and best[1] not in out:
+            out.append(best[1])
+    return out
+
+
+def split_hint(root, lines):
+    """The commit hook's one line for a size refusal: the files, and the prompt to follow now."""
+    found = refused(root, lines)
+    named = ", ".join(found[:5]) + (f" and {len(found) - 5} more" if len(found) > 5 else "") or "the file named above"
+    how = (f"read {SPLIT} and follow it now" if (Path(root) / SPLIT).is_file()
+           else "split it by concern now (docs/QUALITY.md)")
+    return f"hint: size refusal: {named}: {how}; never raise a limit or baseline to pass."
+
+
+def guide_hint(root, found):
+    """The commit hook's one line for the MISSING matches FOUND: each folder without an AGENTS.md and the empty command rows."""
+    folders = list(dict.fromkeys(m[1] for m in found if m[1]))
+    named = [f"no AGENTS.md in {', '.join(folders[:8])}" + (f" and {len(folders) - 8} more" if len(folders) > 8 else "")
+             ] if folders else []
+    named += ["no real command in the root AGENTS.md"] if any(not m[1] for m in found) else []
+    how = (f"read {GUIDE} and follow it now" if (Path(root) / GUIDE).is_file() else "write it now (docs/GROWTH.md)")
+    return f"hint: {'; '.join(named)}: {how}."
+
+
+def hints(root, lines):
+    """The hook's hint lines for the refusals LINES: size and missing guides, one line each."""
+    found = [m for line in lines if (m := MISSING.search(line))]
+    size = [line for line in lines if not MISSING.search(line)]
+    return [*([split_hint(root, size)] if size or not found else []), *([guide_hint(root, found)] if found else [])]
+
+
 def main(argv):
     if argv[:1] == ["--snapshot"] and len(argv) == 2:
         print(json.dumps(snapshot(Path(argv[1]))))
@@ -176,6 +233,9 @@ def main(argv):
             print(f"instruction_caps: {exc}", file=sys.stderr)
             return 1
         print(now["lines"], now["bytes"], now["words"])
+        return 0
+    if argv[:1] == ["--refused"] and len(argv) == 2:
+        print("\n".join(hints(Path(argv[1]), sys.stdin.buffer.read().decode("utf-8", "replace").splitlines())))
         return 0
     if argv[:1] == ["--grown"] and len(argv) == 2:
         try:

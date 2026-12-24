@@ -13,12 +13,12 @@ _KIT = importlib.util.spec_from_file_location("agent_kit_kit_import", Path(__fil
 if _KIT.name not in sys.modules:  # siblings load by path, under private names (kit_import.py)
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
-(RECORDS, Tree, daily_logs, overlaps, resolve, safe_path, today_logs) = kit.names("knowledge_layout",
-    "RECORDS Tree daily_logs overlaps resolve safe_path today_logs")
+(DAILY_PATH, RECORDS, Tree, daily_logs, overlaps, resolve, safe_path) = kit.names("knowledge_layout",
+    "DAILY_PATH RECORDS Tree daily_logs overlaps resolve safe_path")
 check_links, links = kit.names("knowledge_links", "check_links links")
 (POLICY, TAG_POLICY, RULES, render, entry_tag, reviewed, validate_tags, validate_context,
- no_evidence) = kit.names("knowledge_context",
-    "POLICY TAG_POLICY RULES render entry_tag reviewed validate_tags validate no_evidence")
+ no_evidence, install_log, today_logs) = kit.names("knowledge_context",
+    "POLICY TAG_POLICY RULES render entry_tag reviewed validate_tags validate no_evidence install_log today_logs")
 load_projects, owners = kit.names("project_layout", "load owners")
 project_knowledge = kit.load("project_knowledge")
 managed_block = kit.load("managed_block")
@@ -47,7 +47,7 @@ def managed(text, tag, body, where=None, known=(), generated=None):
         lines = managed_block.kept(text[a + len(begin):b - len(end)], body, known, f"{where or 'a file'} ({tag})",
                                    generated)
         return managed_block.after_end(text[:a] + block + text[b:], end, lines, a)
-    return text.rstrip() + "\n\n" + block + "\n"
+    return project_knowledge.close_chain(text).rstrip() + "\n\n" + block + "\n"  # never inside a last ## Chain
 
 
 CONF = "tooling/agent-kit/upgrade.conf"
@@ -104,13 +104,13 @@ def scaffold(root, assets):
         raise ValueError("AGENTS.md: add a valid ## Chain before installing repository knowledge")
     if "`memory/AGENTS.md`" not in chain.group(1):
         body = chain.group(1).replace("- Down: (none)", "").rstrip() + "\n- Down: `memory/AGENTS.md`\n\n"
-        root_text = root_text[:chain.start(1)] + body + root_text[chain.end(1):]
+        root_text = root_text[:chain.start(1)] + (body + root_text[chain.end(1):]).rstrip("\n") + "\n"
     writes["AGENTS.md"] = root_text
     project_knowledge.scaffold(tree, assets, data["sidecars"], writes, managed_here)
     today = datetime.date.today().isoformat()
     # Adoption is an observed install event, never a fabricated product review.
-    if not any((tree.root / BASE / "daily").glob("????-??-??.md")):
-        path = f"{BASE}/daily/{today}.md"
+    if not daily_logs(tree, BASE):
+        path = install_log(tree, BASE, today)
         safe_path(tree.root, path)
         writes[path] = f"# {today}\n\n" + render(tree) + f"\n- {entry_tag(tree)} Installed repository knowledge records; product review pending.\n"
     for path, text in writes.items():
@@ -162,6 +162,7 @@ def validate(tree, mapping):
         changed = set(filter(None, tree.git(*args, "HEAD", "--").split("\0")))
     else:
         changed = set(tree.paths)
+    new_only = not tree.index and not changed  # nothing but untracked files, if any, differs from HEAD
     if not tree.index:
         changed.update(filter(None, tree.git("ls-files", "--others", "--exclude-standard", "-z").split("\0")))
     # A merge judges only what it changes: a path taken as is from the merged branch was
@@ -172,7 +173,10 @@ def validate(tree, mapping):
         changed = {p for p in changed if tree.changed(p) and not (p in auto and auto[p] == tree.oid_now(p))}
     projects = load_projects(tree, mapping)
     previous_projects = load_projects(tree, mapping, previous=True)
-    errors.extend(project_knowledge.validate(tree, mapping, changed))
+    found = project_knowledge.validate(tree, mapping, set())  # the records' shape, whatever changed
+    errors.extend(found)
+    shape = len(errors)
+    errors.extend(e for e in project_knowledge.validate(tree, mapping, changed) if e not in found)
     # Do not demand duplicate repository logs for sidecar-only work or generated
     # checker reports. Owned source, docs, config and knowledge changes do count.
     excluded = [*tree.modules(), *mapping.values(), "tooling/agent-kit/log",
@@ -211,6 +215,13 @@ def validate(tree, mapping):
                           f"{review_stream(tree, today)} --reviewed --stage --note \"<what changed>\" (it declares each "
                           "record you changed updated and the rest reviewed, and stages the log it writes; edit any "
                           "that should change first)")
+    if new_only and len(errors) > shape:  # another tool's file is nobody's work: ask once it is staged (G925)
+        named = sorted(p for p in changed if p not in generated and not DAILY_PATH.search(p))
+        print(f"warn: knowledge: only untracked files differ from HEAD, so no daily note is asked for yet: "
+              f"{', '.join(named[:5])}{f' and {len(named) - 5} more' if len(named) > 5 else ''}. Your work? Stage them with "
+              "`daily.py note --reviewed --stage`; the commit gate judges both. Not yours? Leave them, or list them in "
+              ".git/info/exclude")
+        del errors[shape:]
     return errors
 
 
@@ -240,7 +251,8 @@ def review_stream(tree, today):
             pass
     if stream:
         return stream
-    names = {Path(p).stem for p in today_logs(tree, BASE, today) if p.startswith(f"{BASE}/daily/{today}/")}
+    names = {Path(p).stem for p in today_logs(tree, BASE, today) if p.startswith(f"{BASE}/daily/{today}/")
+             and not Path(p).stem.startswith("kit-install")}  # init's own log is nobody's stream
     names = sorted(n for n in names if not (re.fullmatch(r"(.+)-\d+", n) and re.fullmatch(r"(.+)-\d+", n)[1] in names))
     if len(names) == 1:  # a stream's rollover part `<stream>-2` is the same stream
         return names[0]

@@ -101,6 +101,33 @@ def verdict(lines, path, fold=False):
     return "want" if want else max(active - {"?"}, key=len, default="?" if active else None)
 
 
+def rule_of(root):
+    """The function that says what the repository's .gitignore files say of a path git ignores (its SOURCE and RULE there,
+    from `ignored`): as `verdict`, a nested file's answer from the root."""
+    try:
+        lines = (Path(root) / ".gitignore").read_text(errors="replace").splitlines()
+    except OSError:
+        lines = []
+    fold = (git(root, "config", "--type=bool", "core.ignorecase") or "").strip() == "true"
+
+    def says(path, source, rule):
+        folder, said = Path(source).parent, verdict(lines, path, fold)
+        if said is None and Path(source).name == ".gitignore" and not folder.is_absolute() and folder != Path("."):
+            said = verdict([rule], Path(path).relative_to(folder).as_posix(), fold)
+            said = said if said in (None, "?") else (folder / said).as_posix()
+            return said, rule
+        return said, next((x for x in reversed(lines) if verdict([x], path, fold) == said), rule)
+    return says
+
+
+def kept_out(root, paths):
+    """{path: the .gitignore line} for those of PATHS the repository keeps out by their own name or a folder's. A path only
+    a wildcard hides, or a person's own excludes file, is not one: whoever wrote it for the repository adds it with force."""
+    says = rule_of(root)
+    found = {p: says(p, *rule) for p, rule in ignored(root, paths).items()}
+    return {p: line for p, (said, line) in found.items() if said not in (None, "?", "want")}
+
+
 def undecided(root, paths, have):
     """(ignored, open): the git-ignored PATHS, and {path: "add" or "ask"} for those nobody decided to keep out (#712).
 
@@ -111,18 +138,9 @@ def undecided(root, paths, have):
     rules = ignored(root, paths)
     if not rules:
         return set(), {}
-    try:
-        lines = (Path(root) / ".gitignore").read_text(errors="replace").splitlines()
-    except OSError:
-        lines = []
-    kit, out, wanted = [p for p in listed(root) if p in have], {}, set()
-    fold = (git(root, "config", "--type=bool", "core.ignorecase") or "").strip() == "true"
+    kit, out, wanted, answer = [p for p in listed(root) if p in have], {}, set(), rule_of(root)
     for path, (source, rule) in rules.items():
-        folder, says = Path(source).parent, verdict(lines, path, fold)
-        nested = Path(source).name == ".gitignore" and not folder.is_absolute() and folder != Path(".")
-        if says is None and nested:
-            says = verdict([rule], Path(path).relative_to(folder).as_posix(), fold)
-            says = says if says in (None, "?") else (folder / says).as_posix()
+        says, nested = answer(path, source, rule)[0], source.endswith("/.gitignore") and not Path(source).is_absolute()
         if says == "want":
             wanted.add(path)
         elif says not in (None, "?") and (says == path or not any(p.startswith(says + "/") for p in kit)):
@@ -164,6 +182,16 @@ def made(clone, before):
     paths = sorted(p for p in hidden(clone) - before - {*listed(clone), RECORD} if "__pycache__" not in p)
     have = set((git(clone, "ls-files", "-z") or "").split("\0"))
     return [p for p, state in undecided(clone, paths, have)[1].items() if state == "add"]
+
+
+def kept_line(root):
+    """One line naming the listed files .gitignore keeps out of git on purpose, or None (G913)."""
+    have = set((git(root, "ls-files", "-z") or "").split("\0"))
+    plain, open_ = survey(root, "index")
+    kept = [p for p in listed(root) if p not in have and p not in plain and p not in open_]
+    return (f"{len(kept)} kit file(s) are kept out of git by .gitignore, so clones and upgrades go without them: "
+            f"{', '.join(kept[:5])}{f' and {len(kept) - 5} more' if len(kept) > 5 else ''}. To have the kit commit one, add "
+            "the line `!/<its path>` to .gitignore") if kept else None
 
 
 def left_out(root, where):
@@ -259,7 +287,9 @@ def main(argv):
         print(("warn: " if mode == "tree" else "fail: ") + line)
     if open_:  # a warning, in every mode but the land's: the repository's everyday commits are not held up for it
         print(("fail: " if mode == "head" else "warn: ") + said_ignored(root, open_))
-    if not lines and not open_ and mode != "head":
+    if mode == "tree" and (kept := kept_line(root)):
+        print("warn: " + kept)
+    elif not lines and not open_ and mode != "head":
         print(f"ok: every release file the install records list is in {what if mode == 'index' else 'git'}")
     return 1 if lines or open_ else 0
 

@@ -238,7 +238,7 @@ def apply_event(d, event):
     if action not in ('finish', 'usage'):
         raise ValueError('unknown activation event')
     if 'tokens' in event:  # the Host's cumulative token reading of this step's agent (None: unknown)
-        used = event['tokens']
+        used = 0 if event['tokens'] is None and event.get('replies') == 0 else event['tokens']  # as `abandon` counts it (G983)
         if used is not None:
             number(used)
         if s.get('tokens_meter') is not None and (used is None or used < s['tokens_meter']):

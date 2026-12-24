@@ -13,7 +13,7 @@ _KIT = importlib.util.spec_from_file_location("agent_kit_kit_import", Path(__fil
 if _KIT.name not in sys.modules:  # siblings load by path, under private names (kit_import.py)
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
-Tree = kit.load("knowledge_layout").Tree
+DATE, Tree, daily_logs = kit.names("knowledge_layout", "DATE Tree daily_logs")
 
 BEGIN = "<!-- agent-kit:context:begin -->"
 END = "<!-- agent-kit:context:end -->"
@@ -62,6 +62,22 @@ WHY = {
     "Deployment": ('deployment requires separate Deployment-evidence: keep "Deployment: unknown", or add a line '
                    '"Deployment-evidence: <the release, environment or deploy record that shows it>"'),
 }
+
+# The line of a log the kit's scaffold writes for records it made or refreshed. It claims no review, and the gate asks
+# for none of the change that adds it: an install or upgrade has nobody to give one (G910, #770).
+INSTALLED = "The kit installed or refreshed its parts of these records; no work was reviewed."
+
+
+
+def install_log(tree, base, day):
+    """Where the scaffold writes that line: DAY's `kit-install` stream; its next part (`-2`, ...) once that is committed,
+    since a log is never appended to."""
+    n = 1
+    while True:
+        path = f"{base}/daily/{day}/kit-install{'' if n == 1 else f'-{n}'}.md"
+        if not (tree.root / path).exists() or tree.changed(path):
+            return path
+        n += 1
 
 
 def render(tree, module=None, project=None):
@@ -153,9 +169,37 @@ def entry_tag(tree):
     return f"[branch: {quote(fields['Branch'], safe='/._-')}] [rev: {fields['Revision'][:12]}]"
 
 
+def is_log(path, *texts):
+    """Whether the daily file PATH is a log, not a document kept beside the logs (G997): a dated file, or one of TEXTS (now,
+    at HEAD) has the date as its title, a context block or a tagged bullet."""
+    return bool(DATE.fullmatch(Path(path).stem)) or any(re.search(
+        r"\A\s*# \d{4}-\d\d-\d\d\b|^<!-- agent-kit:context:|^- \[branch: [^\]]+\] \[rev: ", t, re.M) for t in texts)
+
+
+def today_logs(tree, base, day):
+    """Today's changed, nonempty evidence: the dated file and/or any stream file of that date, never a document there."""
+    candidates = [f"{base}/daily/{day}.md"] + [p for p in daily_logs(tree, base) if p.startswith(f"{base}/daily/{day}/")]
+    return [p for p in candidates if tree.read(p).strip() and tree.changed(p) and is_log(p, tree.read(p), tree.before(p))]
+
+
+def fenced(lines):
+    """The numbers of LINES inside closed code fences: code, never a log's bullets."""
+    inside, start, mark = set(), None, ""
+    for i, line in enumerate(lines):
+        found = re.match(r"\s*(`{3,}|~{3,})(.*)", line)
+        if found and start is None:
+            start, mark = i, found[1]
+        elif found and found[1].startswith(mark) and not found[2].strip():
+            inside.update(range(start, i + 1))
+            start = None
+    return inside
+
+
 def validate_tags(tree, path):
-    """Only new daily bullets need tags; do not rewrite legacy evidence."""
+    """Only new daily bullets need tags; do not rewrite legacy evidence, nor code."""
     before, after = tree.before(path).splitlines(), tree.read(path).splitlines()
+    code = fenced(after)
+    after = ["" if i in code else line for i, line in enumerate(after)]
     added = []
     for op, _, _, start, end in difflib.SequenceMatcher(a=before, b=after, autojunk=False).get_opcodes():
         if op in {"insert", "replace"}:
@@ -191,7 +235,7 @@ def no_evidence(tree, scope, base, day):
         for f in [folder / f"{day}.md", *sorted((folder / day).glob("*.md"))]:
             rel = str(f.relative_to(tree.root))
             text = f.read_bytes().decode("utf-8", errors="replace") if f.is_file() else ""
-            if text.strip() and text != tree.read(rel):
+            if text.strip() and text != tree.read(rel) and is_log(rel, text):
                 return (f"{scope}: today's daily log is written but not staged: git add {rel} "
                         "(daily.py note --stage stages it as it writes)")
     return f"{scope}: update today's daily evidence: {base}/daily/{day}.md or {base}/daily/{day}/<stream>.md"

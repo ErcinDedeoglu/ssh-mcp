@@ -87,20 +87,37 @@ def action_label(a):
     return f"{a['action']} agent {', '.join(a['agents'])}"
 
 
-def record_evidence(tree, candidate, subject, stream, landing):
+def record_evidence(tree, candidate, subject, stream):
     """Where the checkout has the kit, its commit gate wants today's evidence: write one note with the kit's own
-    `daily.py` and stage it. Returns {path: bytes} of the note, the only file a reviewed commit may add beside the
+    `daily.py`. Returns {path: bytes} of the note, the only file a reviewed commit may add beside the
     candidate; its own file (STREAM), so another change's undo never conflicts; {} where the checkout has no kit."""
     daily = Path(tree) / 'tooling/agent-kit/daily.py'
     if not daily.is_file():
         return {}
-    run = subprocess.run([sys.executable, '-I', '-B', str(daily), 'note', '--stream', stream, '--reviewed', '--stage',
-                          '--note', f'{subject}: ' + ', '.join(sorted(candidate))], cwd=tree, capture_output=True, text=True)
-    staged = landing.out(tree, 'diff', '--cached', '--name-only').splitlines()
-    extra = [p for p in staged if p not in candidate]
-    if run.returncode or len(extra) != 1 or not EVIDENCE.fullmatch(extra[0]):
-        raise ValueError('cannot record evidence for the reviewed commit')
-    return {extra[0]: (Path(tree) / extra[0]).read_bytes()}
+    run = subprocess.run([sys.executable, '-I', '-B', str(daily), 'note', '--stream', stream, '--reviewed', '--note',
+                          f'{subject}: ' + ', '.join(sorted(candidate))], cwd=tree, capture_output=True, text=True)
+    path = run.stdout.strip()
+    if run.returncode or not EVIDENCE.fullmatch(path):
+        raise ValueError('cannot record evidence for the reviewed commit: ' + run.stderr.strip()[-200:])
+    return {path: (Path(tree) / path).read_bytes()}
+
+
+def stage(kit, tree, written):
+    """Stage WRITTEN by name, with force: Foundry wrote these files, and a deny-by-default .gitignore hides the new ones
+    (G911, #780)."""
+    wl = kit.load('worktree_landing')
+    added = wl.git(tree, 'add', '-f', '--', *written)
+    if added.returncode:
+        raise Refused(f"cannot stage {', '.join(written)}: {wl.last_lines(added, 4, 200)}")
+
+
+def keep_out(kit, tree, item, written, records):
+    """WRITTEN less the RECORDS the repository's .gitignore names, each noted in ITEM; any other file it names refuses."""
+    out = kit.load('release_files').kept_out(tree, list(written))
+    for path in [p for p in out if p not in records]:
+        raise Refused(f'.gitignore keeps out {path} (`{out[path]}`): remove that line, or add `!/{path}` after it')
+    item['notes'] = item['notes'] + [f'{p} is left out: .gitignore keeps it out (`{line}`)' for p, line in out.items()]
+    return {p: data for p, data in written.items() if p not in out}
 
 
 def commit(kit, root, row, base, item, files):
@@ -114,12 +131,15 @@ def commit(kit, root, row, base, item, files):
         candidate = {p: t.encode() for p, t in files.items()}
         records = sibling('dsh_skill_versions').changelogs(root, base, row['job'], [item], candidate)
         written = {**candidate, **{p: t.encode() for p, t in records.items()}}
+        written = keep_out(kit, tree, item, written, {*records, '.agents/skills/INDEX.md'})
         for path, data in written.items():
             write_reviewed(tree, base, path, data, wl)
-        if wl.git(tree, 'add', '--', *written).returncode:
-            raise Refused('cannot stage the change')
+        stage(kit, tree, written)
         subject = 'Foundry: ' + action_label(item)
-        written.update(record_evidence(tree, written, subject, f"foundry-{row['job'][:8]}-{item['id']}", wl))
+        note = record_evidence(tree, written, subject, f"foundry-{row['job'][:8]}-{item['id']}")
+        if note := keep_out(kit, tree, item, note, note) if note else {}:
+            stage(kit, tree, note)
+        written.update(note)
         one = sibling('dsh_records').one_line
         body = [f"Why: {one(item['reason'])}"] + [f'Judge: {one(r)}' for r in item['reasons'][:3]] + \
             [f'Follow up: {one(n)}' for n in item['notes'][:5]] + ['Undo: python3 tooling/agent-kit/foundry/dsh_undo.py <this commit> && git push']

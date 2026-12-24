@@ -94,7 +94,7 @@ def json_reply(keys, message):
     fence = OPEN_FENCE.match(text)
     body = text[fence.end():] if fence else text
     try:
-        value, end = json.JSONDecoder().raw_decode(body)
+        value, end = json.JSONDecoder(parse_constant=int).raw_decode(body)  # int: NaN is no JSON
     except ValueError:
         value, end = None, 0
     if not isinstance(value, dict):
@@ -103,6 +103,8 @@ def json_reply(keys, message):
         return f'end with one JSON object and nothing else: {shape}'
     if TEXT_CALL.search(body[end:]):
         return f'never write a tool call as text (call a tool you have as a tool); end with one JSON object and nothing else: {shape}'
+    if '```' in re.sub(r'\A\s*```' if fence else r'\A', '', body[end:], count=1):  # as reply.js reads it (G979)
+        return f'a second code block follows your JSON object; end with one JSON object and nothing else: {shape}'
     wrong = [k for k in keys if k not in value or not _typed(k, value[k])]
     return f'your JSON object lacks {", ".join(wrong)} (or holds the wrong type): {shape}' if wrong else None
 

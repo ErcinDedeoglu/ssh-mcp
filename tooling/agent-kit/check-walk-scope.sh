@@ -1,5 +1,5 @@
 # Sourced by check-agent-kit.sh / check.sh. What every walk skips: git submodules
-# (foreign repos, read from .gitmodules), the clone's other worktrees and the mapped knowledge sidecars.
+# (foreign repos, read from .gitmodules), the clone's other worktrees, other repositories' clones in ignored folders and the mapped knowledge sidecars.
 # Shares the caller shell: ROOT, INDEX, KIT_DIR. Defines SUBMODULE_PATHS, HAS_SUBMODULES, in_submodule,
 # abs_in_submodule, SM_PRUNE, WT_PRUNE, in_worktree, KNOWLEDGE_PATHS, KNOWLEDGE_PRUNE and in_knowledge.
 
@@ -42,7 +42,8 @@ SM_PRUNE=()
 for sm in "${SUBMODULE_PATHS[@]+"${SUBMODULE_PATHS[@]}"}"; do
   SM_PRUNE+=(-path "$ROOT/$sm" -prune -o)
 done
-# Linked worktrees inside the checkout are checkouts of their own (#730): every walk of the working tree skips them.
+# Linked worktrees inside the checkout (#730) and other repositories' clones in Git-ignored folders (#814) are checkouts
+# of their own: every walk of the working tree skips them.
 WT_SET=$'\n' WT_PRUNE=()
 if (( ! INDEX )); then
   while IFS= read -r wt; do
@@ -53,8 +54,8 @@ if (( ! INDEX )); then
 import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[2])
-from agents_chain_git import linked_worktrees
-print("\n".join(linked_worktrees(sys.argv[1])))
+from agents_chain_git import other_checkouts
+print("\n".join(other_checkouts(sys.argv[1])))
 PY
 )
 fi

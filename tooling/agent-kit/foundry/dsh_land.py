@@ -3,8 +3,9 @@
 A full job (`/kit optimize`) lands each change as soon as its own judge step approves it: one reviewed commit on the
 trunk, its own undo. `land` takes the judge step's id only. The change is read back from the brief that judge ruled on,
 so what lands is exactly what was judged. It is refused, alone, when the judge did not approve it, when it does not
-parse, install or pass the repository's commit gates, when it touches the hard core (dsh_change, dsh_rule_actions), or
-when the trunk changed a file it rewrites. A stop, a token ceiling or a later failure cannot undo a landed change.
+parse, install or pass the repository's commit gates, or when it touches the hard core (dsh_change, dsh_rule_actions).
+Where the trunk changed a text it rewrites, `moved` hands it back once for a new ruling (dsh_moved). A stop, a token ceiling or
+a later failure cannot undo a landed change.
 
 The commit is made in a detached worktree on the trunk's newest commit and pushed without force; a trunk that moved
 meanwhile is read again (TRIES). The row keeps the push it is about to make (`landing`), so one cut short is found again
@@ -34,12 +35,13 @@ def sibling(name):
     return module
 
 
-landing = sibling('dsh_landing')
+landing, moved = sibling('dsh_landing'), sibling('dsh_moved')
 Refused = landing.Refused
 
 
 def ruling(steps, job, sid):
-    """(action, reply) of the recorded judge step SID of JOB: the change its brief held and the verdict it gave."""
+    """(action, reply, onto) of the recorded judge step SID of JOB: the change its brief held, the verdict it gave, and the
+    commit the change was put onto when the trunk had moved (else None: it was written on the job's base)."""
     if not isinstance(sid, str) or not re.fullmatch(r's-[a-f0-9]{8}', sid):
         raise ValueError('invalid judge step')
     path, brief = steps / f'{sid}.json', steps / f'{sid}.brief.md'
@@ -57,27 +59,14 @@ def ruling(steps, job, sid):
         raise ValueError('the judge step holds no change')
     if sibling('dsh_roles').graders(data['action']) and step['agent_type'] != JUDGES[1]:
         raise Refused('a change to a judge is ruled by ' + JUDGES[1])
-    return data['action'], reply
+    return data['action'], reply, data.get('onto')
 
 
-def whole(action):
-    """The files ACTION rewrites whole (not the ones derived line by line from the base)."""
-    if action['action'] == 'rule':
-        return [action['target']] if action['target'].endswith('AGENTS.md') else []
-    if action['action'] == 'skill':
-        own = f".agents/skills/{action['name']}/"
-        return [own + 'SKILL.md'] + [own + 'scripts/' + n for n in action.get('scripts') or {}]
-    return list(action['changes'])
-
-
-def files_of(root, incumbent, base, action):
-    """{path: text} of ACTION at BASE after the gate, or Refused with its reason."""
-    roles, gate = sibling('dsh_roles'), sibling('dsh_gate')
+def files_of(root, incumbent, base, action, onto=None):
+    """{path: text} of ACTION at BASE after the gate, or Refused with its reason; dsh_moved.Moved when the trunk moved."""
     try:
-        for path in whole(action) if incumbent != base else ():
-            if roles.blob(root, incumbent, path, optional=True) != roles.blob(root, base, path, optional=True):
-                raise ValueError('changed on the trunk since this job read it: ' + path)
-        return gate.check(root, base, action)
+        moved.check(root, onto or incumbent, base, action, again=bool(onto))
+        return sibling('dsh_gate').check(root, base, action)
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise Refused(str(error)[:300]) from None
 
@@ -115,7 +104,7 @@ def fetched(wl, root, branch):
 
 
 def land(kit, root, event):
-    """{status: landed|prepared|refused, ...} of the change the judge step EVENT['judge'] approved, as EVENT['id']."""
+    """{status: landed|prepared|moved|refused, ...} of the change the judge step EVENT['judge'] approved, as EVENT['id']."""
     bridge, wl = kit.load('dsh_steps'), kit.load('worktree_landing')
     job, rid = event['job'], event['id']
     if not re.fullmatch(r'[a-f0-9]{32}', job) or not re.fullmatch(r'a[1-9][0-9]{0,3}', rid):
@@ -141,7 +130,7 @@ def land(kit, root, event):
         if done:
             return dict(status='landed' if done.get('ref') else 'prepared', tip=done['tip'])
         try:
-            action, reply = ruling(bridge.ns.store(root), job, event['judge'])
+            action, reply, onto = ruling(bridge.ns.store(root), job, event['judge'])
             if reply.get('verdict') != 'approve':
                 raise Refused('the judge did not approve it')
             policy = [sibling('dsh_roles').blob(root, c, '.agents/publication.json', optional=True)
@@ -151,24 +140,27 @@ def land(kit, root, event):
                 raise Refused('publication policy changed')
             for left in reversed(range(TRIES)):
                 base, branch = trunk_tip(kit, root, row)
-                files = files_of(root, row['incumbent'], base, action)
+                files = files_of(root, row['incumbent'], base, action, onto)
                 item = entry(rid, action, reply, files)
                 tree, tip, written = landing.commit(kit, root, row, base, item, files)
                 keep = dict(id=rid, tip=tip, base=base, action=item)
                 if branch is None:
                     update(lambda r: r.setdefault('landed', []).append(keep))
-                    return dict(status='prepared', tip=tip, tree=str(tree), targets=item['targets'])
+                    return dict(status='prepared', tip=tip, tree=str(tree), targets=item['targets'], notes=item['notes'])
                 try:
                     wl.push_reviewed(tree, branch, base, tip, written, dispatch=lambda path, *args: wl.git(path, *args, timeout=PUSH_S),
                                      pending=lambda intent: update(lambda r: r.update(landing=dict(keep, **intent))))
                     break
                 except ValueError as error:
-                    moved = str(error) == 'remote moved; repeat evaluation'
-                    if not moved and caught_up(kit, root, update()):
+                    behind = str(error) == 'remote moved; repeat evaluation'
+                    if not behind and caught_up(kit, root, update()):
                         break  # the push arrived although it did not end cleanly
                     if not left:
                         raise Refused(f'not published (kept in {tree}): {error}') from None
                     wl.git(root, 'worktree', 'remove', str(tree))
+        except moved.Moved as found:
+            update(lambda r: r.pop('landing', None))
+            return dict(found.answer, status='moved')
         except (Refused, OSError) as error:
             update(lambda r: r.pop('landing', None))
             return dict(status='refused', why=str(error)[:600])
@@ -177,12 +169,12 @@ def land(kit, root, event):
             return dict(status='refused', why=str(error)[:300])
         row = update(lambda r: (r.pop('landing', None), r.setdefault('landed', []).append(dict(keep, ref='refs/heads/' + branch))))
         wl.git(root, 'worktree', 'remove', str(tree))
-        wl.fast_forward_clone(Path(root), branch)
+        behind = wl.fast_forward_clone(Path(root), branch)
     events = bridge.foundry('dsh_fleet_events')
     if events:
         events.after_publish(root, dict(row, incumbent=base, comparison={'mode': 'full', 'actions': [item]}),
                              {'actions': [rid]}, {'status': 'landed', 'tip': tip})
-    return dict(status='landed', tip=tip, branch=branch, targets=item['targets'])
+    return dict(status='landed', tip=tip, branch=branch, targets=item['targets'], notes=item['notes'], behind=behind)
 
 
 def caught_up(kit, root, row):

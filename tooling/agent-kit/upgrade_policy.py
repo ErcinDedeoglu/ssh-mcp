@@ -229,6 +229,16 @@ def blocked(root, checkout=None):
     return f'{len(found)} things to fix, then commit: ' + '; '.join(f'({n}) {why}' for n, why in enumerate(found, 1))
 
 
+UNCOMMITTED = ("the kit's files in this checkout differ from its last commit, and a job works from that commit: commit them "
+               "(or undo them), then run the same /kit command again")
+
+
+def uncommitted(root):
+    """UNCOMMITTED when the kit installed in ROOT is not the one its last commit holds (#584, #587), else None."""
+    have = version_of(read_file(Path(root) / 'tooling/agent-kit/VERSION'), None)
+    return UNCOMMITTED if have and have != (out(root, 'show', 'HEAD:tooling/agent-kit/VERSION') or '').strip() else None
+
+
 def setup_report(root):
     """Plain /kit and /kit status: the installed version against the skills folder's, the stage plain /kit or
     `/kit upgrade` would run, and why the skills folder is no release (`why`, None when it is one)."""
@@ -247,7 +257,8 @@ def setup_report(root):
     try:
         report['stages'] = dsh_plan(root, version)
         if report['stages']:
-            report['why'], report['notes'] = blocked(root), kit.load('quality_hints').judged_kit(root)
+            report['why'], report['notes'] = uncommitted(root) or blocked(root), kit.load('quality_hints').judged_kit(root)
+        report['notes'] += filter(None, [kit.load('release_files').kept_line(root)])
     except ValueError as error:
         report['why'] = str(error)
     return report

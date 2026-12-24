@@ -100,4 +100,4 @@ def new(root, key, title, tracker, branches, observer):
     link_down(root, f"{BASE}/AGENTS.md", f"{BASE}/{key}/AGENTS.md")
     add_pointer(root)
     print(f"next: in the lane's clone, `git config agent-kit.lane {key}` (or name the clone folder {key})")
-    print("then: check `git config core.hooksPath` in that clone says .githooks, so its commit gates run")
+    print("then: in that clone, `git config core.hooksPath .githooks`, so its commit gates run (check.sh says when not)")

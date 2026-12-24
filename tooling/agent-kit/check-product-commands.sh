@@ -25,7 +25,7 @@ scan_product_folders() {
       continue
     fi
     if in_worktree "$name"; then
-      ok "$name/ is a linked worktree (not product)"
+      ok "$name/ is another checkout (not product)"
       continue
     fi
     # Deliberately ignored: the user already declared this untracked. Ignored trees

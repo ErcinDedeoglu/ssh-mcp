@@ -5,3 +5,14 @@ Every version of this skill, newest last. agent-kit ships it; a Foundry change i
 
 - 1.0.0 (agent-kit 3.8.2): first versioned release: find a peer session, send with the ASK/ANSWER/NOTICE/PROPOSE
   first-line kinds, track delivery, answer an ASK yourself.
+- 1.1.0 (agent-kit 3.13.2): what to do when no session owns the other repository, when the peer list is cut short, and
+  when a peer has gone idle.
+- 1.2.0 (agent-kit 3.13.3): an ANSWER can be queued behind your own running turn: end the turn, or check what the peer did,
+  before a follow-up; a repeated ASK names the same work item.
+- 1.3.0 (agent-kit 3.13.4): the message plugin with threads: find a peer by query, name the message you answer, leave the
+  mode to its default, open and search messages. It also says what still holds for plugin 1.6.6.
+- 1.4.0 (agent-kit 3.14.0): work ids on an ASK and its ANSWER, and the lasting record of Agent Communication: when to
+  look there and when with the message tools.
+- 1.5.0 (agent-kit 3.14.5): what each mode does to a busy or idle peer, the order of waiting messages, answering in parts,
+  closing a question nobody needs, staying in a conversation, open questions after a compaction, who can read messages, the send limit.
+- 1.6.0 (agent-kit 3.15.0): take back your own question with `withdraws` (message plugin 2.1.0).

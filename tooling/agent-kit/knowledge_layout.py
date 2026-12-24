@@ -208,12 +208,6 @@ def daily_logs(tree, base):
     return sorted(p for p in (str(f.relative_to(tree.root)) for f in found) if is_daily(p, base))
 
 
-def today_logs(tree, base, day):
-    """Today's changed, nonempty evidence: the dated file and/or any stream file of that date."""
-    candidates = [f"{base}/daily/{day}.md"] + [p for p in daily_logs(tree, base) if p.startswith(f"{base}/daily/{day}/")]
-    return [p for p in candidates if tree.read(p).strip() and tree.changed(p)]
-
-
 def safe_path(root, path):
     if not isinstance(path, str) or not path or str(PurePosixPath(path)) != path:
         raise ValueError(f"non-canonical path: {path!r}")

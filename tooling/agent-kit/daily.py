@@ -200,7 +200,11 @@ def note(args):
     if args.stage and not top:
         print("daily: not in a git work tree; nothing staged", file=sys.stderr)
     elif args.stage:
-        subprocess.run(["git", "-C", str(root), "add", "--", str(path.relative_to(root))], check=True)
+        rel = path.relative_to(root).as_posix()  # a deny-by-default .gitignore hides it (G911); a line naming it decides
+        if line := kit.load("release_files").kept_out(root, [rel]).get(rel):
+            print(f"daily: not staged: .gitignore keeps {rel} out (`{line}`)", file=sys.stderr)
+        else:
+            subprocess.run(["git", "-C", str(root), "add", "-f", "--", rel], check=True)
     return 0
 
 

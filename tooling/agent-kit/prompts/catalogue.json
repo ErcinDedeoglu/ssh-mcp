@@ -1,4 +1,6 @@
 [
+  {"id":"init-agents","when":"A folder needs an AGENTS.md and has none","roles":["committing-agent","kit-upgrade-worker"],"file":"INIT-AGENTS.prompt"},
+  {"id":"split-file","when":"The commit hook refuses a file over its size limit","roles":["committing-agent"],"file":"SPLIT-FILE.prompt"},
   {"id":"rule-files","when":"Product metrics count a K/R rule file","roles":["kit-upgrade-worker"],"file":"RULE-FILES.prompt"},
   {"id":"source-size","when":"Handwritten code exceeds a size limit","roles":["kit-upgrade-worker"],"file":"SOURCE-SIZE.prompt"},
   {"id":"baseline-size","when":"An approved size baseline ratchet refuses growth","roles":["kit-upgrade-worker"],"file":"BASELINE-SIZE.prompt"},

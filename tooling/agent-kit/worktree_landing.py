@@ -87,19 +87,20 @@ def equal_copies(clone, branch):
 
 
 def fast_forward_clone(clone, branch):
-    current = out(clone, "symbolic-ref", "-q", "--short", "HEAD")
-    if current != branch:
-        return
+    """Why the clone, on BRANCH, stays where it is, else None. An ignored file of the person's is never replaced (G911)."""
+    if out(clone, "symbolic-ref", "-q", "--short", "HEAD") != branch:
+        return None
     copies = equal_copies(clone, branch)
     for rel in copies:
         (clone / rel).unlink()
-    r = git(clone, "merge", "-q", "--ff-only", f"origin/{branch}")
+    r = git(clone, "merge", "-q", "--ff-only", "--no-overwrite-ignore", f"origin/{branch}")
     for rel, body in copies.items() if r.returncode else ():  # not moved: each copy back as it was
         if not (clone / rel).exists():
             (clone / rel).write_bytes(body)
     if r.returncode:
         say(f"the clone {clone} did not fast-forward to origin/{branch} (sync it when free): "
             f"{(r.stdout + r.stderr).strip()[-300:]}")
+    return " ".join(last_lines(r).split())[:300] if r.returncode else None
 
 
 # git's own words for a failure the next try can get past: the network (TRANSIENT), or a trunk that moved (BEHIND:

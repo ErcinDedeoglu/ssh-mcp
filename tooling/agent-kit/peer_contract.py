@@ -6,6 +6,8 @@ Peers). This module holds the contract's text and its checks; peers.py is its co
                              AGREE or OBJECT without its id, over 4000 characters. The DSH bundle's policy
                              (dsh/host/policy/policy.py) refuses a send_agent_message with any, and lets a delegated
                              agent send only a NOTICE without ASK: lines (first_line); /kit notice refuses a repeat.
+                             Text only: a reply may name just the message it answers (inReplyTo) and no recipient, and
+                             an ANSWER that names none is the message plugin's to refuse, with the open questions.
   check_agreements(root)     memory/agreements/<id>.md entries: named by id, a status, the parties with someone
                              besides the proposer agreeing, the person's word, and for an applied one its full commit
                              ids, none of them older than the record. Exit 1 with `fail:` lines (peers.py check).
@@ -40,7 +42,10 @@ def contract(self_name):
     you = f"You are {self_name}; your proposals are P-<YYYYMMDD>-{id_name(self_name)}-<n>. " if self_name else ""
     return (
         "Peer contract (docs/PARALLEL.md, Peers). Message another session with send_agent_message to its session id "
-        "(/kit peers or list_peer_agents; a reply: to the sender's id); its delegated agents cannot be reached. "
+        "(/kit peers or list_peer_agents, with a query where the tool has one); its delegated agents cannot be reached. "
+        "A reply names the message it answers in inReplyTo where the tool has that parameter (an ANSWER must), else it "
+        "goes to the sender's id. Leave mode out unless its default does not fit. A /kit notice message has no ID to "
+        "answer: never ask in one. "
         "The first line starts with the kind and says what the "
         "message is about; the receiver already sees your name. NOTICE: something it should know, no reply (a "
         "landing with its commit id and what it must do, a resource you take or give back, a finding, a correction "

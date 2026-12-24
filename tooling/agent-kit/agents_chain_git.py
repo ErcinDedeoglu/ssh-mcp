@@ -2,6 +2,7 @@
 `git cat-file --batch` per root. agents_chain_lib.py re-exports every name."""
 
 import atexit
+import functools
 import os
 import subprocess
 
@@ -25,6 +26,19 @@ def list_others(root):
             continue
         out.append(rec.decode("utf-8", "surrogateescape").replace("\\", "/").strip("/"))
     return out
+
+
+def changed(root, index):
+    """The paths the proposed commit (INDEX) or the work tree writes: they differ from HEAD and, in a merge, from the
+    merged commit too. None when there is no HEAD to compare with, and everything is new."""
+    found = None
+    for ref in ("HEAD", "MERGE_HEAD"):
+        r = run(["git", "-C", root, "diff", "--name-only", "--no-renames", "-z", *(["--cached"] if index else []), ref, "--"])
+        if r.returncode != 0:
+            break
+        names = {rec.decode("utf-8", "surrogateescape") for rec in r.stdout.split(b"\0") if rec}
+        found = names if found is None else found & names
+    return found if index or found is None else found | set(list_others(root))
 
 
 def linked_worktrees(root):
@@ -54,6 +68,37 @@ def linked_worktrees(root):
     return out
 
 
+def nested_clones(root):
+    """Other repositories' checkouts in Git-ignored folders of ROOT, relative to it (#814): not this one's content. Proof, not
+    a name: git ignores the folder, tracks nothing in it, and finds a repository there that is not this one."""
+    def git(cwd, *args, data=None):
+        return subprocess.run(["git", "-C", cwd, *args], input=data, capture_output=True).stdout
+
+    def common(cwd):
+        return os.path.realpath(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir").rstrip(b"\n"))
+
+    top, found, out = os.fsencode(os.path.realpath(root)), [], []
+    folders = git(root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory").split(b"\0")
+    for folder in folders:
+        for path, dirs, files in os.walk(os.path.join(top, folder.rstrip(b"/"))) if folder.endswith(b"/") else ():
+            if b".git" in dirs or b".git" in files:
+                dirs[:] = []
+                found.append(os.path.relpath(path, top))
+    kept = git(root, "check-ignore", "-z", "--stdin", data=b"\0".join(found)).split(b"\0") if found else []
+    for rel in filter(None, kept):
+        path = os.path.join(top, rel)
+        own = os.path.realpath(git(path, "rev-parse", "--show-toplevel").rstrip(b"\n") or b"/")
+        if own == path and common(path) != common(root) and not git(root, "ls-files", "--", b":(literal)" + rel):
+            out.append(os.fsdecode(rel))
+    return out
+
+
+@functools.lru_cache(maxsize=4)
+def other_checkouts(root):
+    """Every folder in ROOT's working tree that is a checkout of its own; asked once in a process."""
+    return tuple(linked_worktrees(root) + nested_clones(root))
+
+
 def ignored(root, rel):
     if not is_git(root):
         return False
@@ -66,7 +111,10 @@ _index_batch = {}
 @atexit.register
 def _close_index_batch():
     for batch in _index_batch.values():
-        batch["proc"].stdin.close()
+        try:
+            batch["proc"].stdin.close()
+        except BrokenPipeError:
+            pass  # git ended first; what it had not answered was refused
         batch["proc"].wait()
     _index_batch.clear()
 
@@ -85,8 +133,11 @@ def index_blob(root, rel):
     data = None
     if "\n" not in rel:
         proc = batch["proc"]
-        proc.stdin.write(f":{rel}\n".encode())
-        proc.stdin.flush()
+        try:
+            proc.stdin.write(f":{rel}\n".encode())
+            proc.stdin.flush()
+        except BrokenPipeError:
+            raise RuntimeError(f"git cat-file --batch ended before reading :{rel}") from None
         line = proc.stdout.readline()
         header = line.split()
         if not line:

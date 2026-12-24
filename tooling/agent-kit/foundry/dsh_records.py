@@ -1,7 +1,8 @@
 """Foundry's charter and records in `.dsh/foundry/` (G632, G634).
 
   dsh_records.py seed TARGET ASSETS    init: write each record ASSETS holds that TARGET lacks; restore the charter's
-                                       generic clauses (`foundry:clause:*` blocks) and keep its local decisions
+                                       generic clauses (`foundry:clause:*` blocks) and keep its local decisions;
+                                       write .agents/skills/INDEX.md when it is missing
 
 The charter's local decisions (one `- ` line each, in the block a person writes) are read at the committed base: `named`
 refuses any change whose target an agent name or path in one names. A landed change's record is its own commit (what, why,
@@ -117,6 +118,7 @@ def seed(target, assets):
             if new != text:
                 dest.write_text(new)
                 print(f'restored the generic clauses of {dest}')
+    _sibling('dsh_skill_actions').seed_index(target)
     return 0
 
 

@@ -97,14 +97,25 @@ class Tracked:
         realpath stops without a word at a folder it may not enter, so what it gives then is no answer."""
         for base in self.roots:
             real = os.path.realpath(os.path.join(base, link))
-            for root in map(os.path.realpath, self.roots):
-                if real == root or real.startswith(root + b"/"):
+            try:
+                os.stat(real)
+                shut = False
+            except OSError as error:
+                shut = isinstance(error, PermissionError)
+            for root in self.roots:
+                top, rest = real, b""
+                while True:  # the same folder by identity, not by name: a disk can ignore the case of letters
                     try:
-                        os.stat(real)
-                        shut = False
-                    except OSError as error:
-                        shut = isinstance(error, PermissionError)
-                    yield b"" if real == root else real[len(root) + 1:], shut
+                        same = os.path.samefile(top, root)
+                    except OSError:
+                        same = False
+                    if same:
+                        yield rest, shut
+                        break
+                    up, name = os.path.split(top)
+                    if up == top:
+                        break
+                    top, rest = up, os.path.join(name, rest) if rest else name
 
     def below(self, place):
         """(path, mode, oid) of the tracked file at PLACE, or of every one below it."""

@@ -2,13 +2,7 @@ During setup or upgrade diagnose only. Reply BLOCKED: PRODUCT for confirmed hand
 if uncertain. No tools, edits or prompt forwarding. Never trim, truncate, delete, rewrite or move K/R rules or
 touch their JSONL files. Never change thresholds, checks, exclusions or baselines to make a failure disappear.
 
-For separately authorized work only:
-1. Confirm authorship, class, units, hard cap and split threshold against docs/QUALITY.md and staged counts.
-   Stop for the generator owner on generated output. Save failing gate and relevant behavioral test results.
-2. Map callers, exports and side effects. Preview the smallest extraction of one independent helper with its
-   tests to a sibling module. Keep interfaces, behavior, initialization order, error handling and links intact.
-   Get owner approval first. Work in isolation; leave unrelated staged edits intact. Never minify to fit.
-3. Exercise callers and failure cases before and after. Check imports and both files' counts. Only under the
-   hard cap, renew hash-bound cohesion reviews for single concerns. Stage only authorized work; run the reported
-   quality gate and bash tooling/agent-kit/check.sh --index. Commit only green. Retry /kit for setup (its private
-   index runs the kit gate even before installation) or /kit upgrade for an installed upgrade.
+For separately authorized work only: confirm authorship, class, units, hard cap and split threshold against
+docs/QUALITY.md and the staged counts, and stop for the generator owner on generated output. Then follow
+tooling/agent-kit/prompts/SPLIT-FILE.prompt (its "Source code" line). A split that moves code unchanged needs no
+owner approval; any other change does. Never minify to fit. Afterwards retry /kit for setup or /kit upgrade for an upgrade.

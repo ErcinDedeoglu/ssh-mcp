@@ -14,12 +14,12 @@ _KIT = importlib.util.spec_from_file_location("agent_kit_kit_import", Path(__fil
 if _KIT.name not in sys.modules:  # siblings load by path, under private names (kit_import.py)
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
-(CONFIG, HUB, RECORDS, Tree, is_daily, resolve, today_logs) = kit.names("knowledge_layout",
-    "CONFIG HUB RECORDS Tree is_daily resolve today_logs")
+(CONFIG, HUB, RECORDS, Tree, is_daily, resolve) = kit.names("knowledge_layout",
+    "CONFIG HUB RECORDS Tree is_daily resolve")
 check_links, links = kit.names("knowledge_links", "check_links links")
 validate_repository = kit.load("repository_knowledge").validate
-(POLICY, TAG_POLICY, reviewed, validate_tags, validate_context, no_evidence) = kit.names("knowledge_context",
-    "POLICY TAG_POLICY reviewed validate_tags validate no_evidence")
+(INSTALLED, POLICY, TAG_POLICY, reviewed, validate_tags, validate_context, no_evidence, today_logs) = kit.names("knowledge_context",
+    "INSTALLED POLICY TAG_POLICY reviewed validate_tags validate no_evidence today_logs")
 
 
 def validate(tree):
@@ -89,7 +89,7 @@ def validate(tree):
                     f"{module}: the pin moved, so update {base}/MEMORY.md for the new version "
                     "(a 'Memory: reviewed; unchanged.' line is not enough for a moved pin)")
         else:
-            require(tree.changed(f"{base}/MEMORY.md") or declared("Memory: reviewed; unchanged."),
+            require(tree.changed(f"{base}/MEMORY.md") or declared("Memory: reviewed; unchanged.") or declared(INSTALLED),
                     f"{module}: refresh MEMORY.md or record unchanged-memory review")
         if bumped:
             require(old[:12] in text and new[:12] in text, f"{logs[0]}: record {old[:12]} -> {new[:12]}")

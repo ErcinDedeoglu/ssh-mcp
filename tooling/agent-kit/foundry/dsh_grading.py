@@ -28,16 +28,14 @@ FENCE = re.compile(r'\A```(?:json)?[ \t]*\n')
 
 
 def reply_object(message):
-    """The reply's leading JSON object, bare or opening a single code fence. Trailing commentary is ignored and
+    """The reply's leading JSON object, bare or opening a single code fence, closed or not. Trailing commentary is ignored and
     never parsed; leading prose or a second fenced block is refused. Mirrors replyObject in the DSH Host."""
     text = message.strip()
     fence = FENCE.match(text)
     body = text[fence.end():] if fence else text
     value, end = json.JSONDecoder(object_pairs_hook=unique).raw_decode(body)
     rest = body[end:].lstrip()
-    if fence:
-        if not rest.startswith('```'):
-            raise ValueError('unterminated fenced block')
+    if fence and rest.startswith('```'):
         rest = rest[3:]
     if '```' in rest:
         raise ValueError('more than one fenced block')

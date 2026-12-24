@@ -17,11 +17,11 @@ if _KIT.name not in sys.modules:  # siblings load by path, under private names (
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
 
-(ignored, index_blob, is_git, linked_worktrees, list_others, run) = kit.names("agents_chain_git",
-    "ignored index_blob is_git linked_worktrees list_others run")
-(BOILERPLATE_HITS, agents_rel, basename, body_lines, dirname, expected_fix, parent_of, parse_chain, rel_link,
- resolve_link) = kit.names("agents_chain_links", "BOILERPLATE_HITS agents_rel basename body_lines dirname expected_fix "
-                           "parent_of parse_chain rel_link resolve_link")
+(changed, ignored, index_blob, is_git, list_others, other_checkouts, run) = kit.names("agents_chain_git",
+    "changed ignored index_blob is_git list_others other_checkouts run")
+(BOILERPLATE_HITS, agents_rel, basename, body_lines, copies, dirname, expected_fix, parent_of, parse_chain, rel_link,
+ resolve_link) = kit.names("agents_chain_links", "BOILERPLATE_HITS agents_rel basename body_lines copies dirname "
+                           "expected_fix parent_of parse_chain rel_link resolve_link")
 (CONDITIONAL_KIT_ROOTS, FAIL_CLOSED_OWNERS, KIT_ROOTS, QUALITY_IGNORE, SKIP_DIRS, SKIP_FILES, parse_quality_ignore,
  path_skipped, pattern_ignored, pattern_owner, under_submodule) = kit.names("agents_chain_scope",
     "CONDITIONAL_KIT_ROOTS FAIL_CLOSED_OWNERS KIT_ROOTS QUALITY_IGNORE SKIP_DIRS SKIP_FILES parse_quality_ignore "
@@ -68,7 +68,8 @@ def ok(msg):
 
 
 def submodule_paths(root):
-    """The checkouts inside ROOT that are not its content: submodules and, in the working tree, linked worktrees."""
+    """The checkouts inside ROOT that are not its content: submodules and, in the working tree, linked
+    worktrees and other repositories' clones in ignored folders."""
     gm = os.path.join(root, ".gitmodules")
     if INDEX_ONLY:
         result = run(["git", "-C", root, "show", ":.gitmodules"])
@@ -79,7 +80,7 @@ def submodule_paths(root):
                              r"^submodule\..*\.path$"], input=text, capture_output=True, text=True)
     if result.returncode not in (0, 1):
         fail("invalid .gitmodules")
-    linked = [] if INDEX_ONLY else linked_worktrees(root)
+    linked = [] if INDEX_ONLY else list(other_checkouts(root))
     return [row.split("\n", 1)[1] for row in result.stdout.split("\0") if row] + linked
 
 
@@ -252,6 +253,20 @@ def build(files, subs, extra=None):
             child_dirs.setdefault(acc, set()).add(comp)
             acc = comp if not acc else f"{acc}/{comp}"
     return agents_dirs, direct_files, child_dirs
+
+
+def chain_tree(files, subs, threshold, extra=None):
+    """(required folders, {folder: its chain children}, folders with an AGENTS.md, direct files, child folders): the
+    chain the gate expects, for the gate and for the sections init writes (chain_scaffold.py)."""
+    agents_dirs, direct_files, child_dirs = build(files, subs, extra)
+    required = {""}
+    for rel in {*direct_files, *child_dirs, *agents_dirs, *([dirname(extra)] if extra else [])} - {""}:
+        if rel in agents_dirs or eligible_dir(rel, subs) and crowd_of(rel, direct_files, child_dirs) >= threshold:
+            required.add(rel)
+    children = {d: [] for d in required}
+    for rel in required - {""}:
+        children[parent_of(rel, required)].append(rel)
+    return required, children, agents_dirs, direct_files, child_dirs
 
 
 def crowd_of(rel, direct_files, child_dirs):

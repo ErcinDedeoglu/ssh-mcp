@@ -179,6 +179,9 @@ def splice(text, body, where="AGENTS.md"):
         raise ValueError(f"{where}: malformed agent-kit:{TAG} block")
     block = BEGIN + "\n" + body + "\n" + END
     if BEGIN not in text:
+        chain = re.search(r"^## Chain\s*\n(?:(?!^## ).)*\Z", text, re.M | re.S)
+        if chain:  # Chain takes links only: where it is the last section, the block goes before it
+            return text[:chain.start()] + block + "\n\n" + chain.group(0).rstrip("\n") + "\n"
         return text.rstrip("\n") + "\n\n" + block + "\n"
     a, b = text.index(BEGIN), text.index(END) + len(END)
     if a > b:

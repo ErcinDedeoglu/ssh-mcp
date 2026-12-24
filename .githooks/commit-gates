@@ -48,8 +48,9 @@ esac
 rc=0
 REFUSED=()  # printed last, so a piped `| tail` still shows the reasons
 FIXES=()  # FIXES[i]: the way forward a gate printed under REFUSED[i]'s reason, when it printed one
-# Select closing hints from the failed gates' output.
-NEEDS_EVIDENCE=0 REPAIRABLE=0 OVERSIZE=0 OWN_HINTS=
+# Select closing hints from the failed gates' output; SIZED: a size refusal in any words, or a missing AGENTS.md.
+SIZED='[Ss]ize-hard|[Hh]ard maximum|at split review|size-split|\[ratchet\]|size-baseline|(has|is) [0-9]+ (lines|bytes).*max |exceeds [0-9,]+ (lines|bytes|words)|[0-9] (lines|bytes|words) > ?[0-9]|forgotten AGENTS\.md: |no AGENTS\.md command row'
+NEEDS_EVIDENCE=0 REPAIRABLE=0 OVERSIZE= OWN_HINTS=
 first_reason() {
   # The cause, never a banner a gate prints first (G200): its first `fail:` or `REFUSED` line, wherever it sits (indented,
   # after a tool's name); else its first error line (`FAIL`, `ERROR`, `error:`, `fatal:`, `quality:`, a violation or
@@ -102,11 +103,9 @@ capture() {
     reason=$(first_reason "$log")
     [ "$log" = /dev/null ] || FIXES[${#REFUSED[@]}]=$(fix_line "$log" "$reason")
     REFUSED+=("$label: $reason")
-  fi
-  if [ "$status" -ne 0 ] && [ "$log" != /dev/null ]; then
     grep -qE "update today's daily evidence|in today's evidence or update the record" "$log" && NEEDS_EVIDENCE=1
     grep -qE 'context does not match|checkout context|needs branch/revision tags' "$log" && REPAIRABLE=1
-    grep -qiE 'size-hard|hard maximum|at split review|size-split' "$log" && OVERSIZE=1
+    sized=$(grep -E "$SIZED" "$log" | grep -vE '^[[:space:]]*((ok|note|hint|warn|fix):|→|->)') && OVERSIZE+="$sized"$'\n'
     OWN_HINTS+="$(own_hints "$log")"$'\n'
   fi
   [ "$log" = /dev/null ] || rm -f "$log"
@@ -268,8 +267,9 @@ if [ "$rc" -ne 0 ]; then
     echo "hint:   Work in a submodule sidecar or owned project: add --module <path> or --project <name>." >&2
     echo "hint:   --stage stages the daily log it writes (only that file); then commit again (with -- <paths>, name it too)." >&2
   fi
-  if [ "$OVERSIZE" -eq 1 ]; then
-    echo 'hint: size refusal: review the failing path and limit; never raise a limit or baseline to pass.' >&2
+  if [ -n "$OVERSIZE" ]; then
+    printf '%s' "$OVERSIZE" | python3 "$ROOT/tooling/agent-kit/instruction_caps.py" --refused "$ROOT" >&2 2>/dev/null ||
+      echo 'hint: size refusal: split the file named above by concern now (docs/QUALITY.md); never raise a limit or baseline to pass.' >&2
   fi
   if [ "$REPAIRABLE" -eq 1 ]; then
     if [ "$NEEDS_EVIDENCE" -eq 1 ]; then pre="if a daily log's tags/context still fail after that, repair them"; else pre="daily-log tags/context are repairable"; fi

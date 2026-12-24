@@ -12,6 +12,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import subprocess
 
 OWNER = 'agent-kit:foundry'
 NAME = re.compile(r'[a-z][a-z0-9-]{2,49}')
@@ -126,6 +127,31 @@ def _index(text, name, add, description):
     if add:
         lines.append(f'- `{name}` (`{skill_path(name)}`): {description}')
     return '\n'.join(lines) + '\n'
+
+
+def seed_index(target):
+    """init: write INDEX, which AGENTS.md points at, when TARGET has none: one line per skill there that git does not
+    ignore and nobody retired (G924). An existing list is never touched."""
+    target = Path(target)
+    dest = target / INDEX
+    if dest.exists() or dest.is_symlink():
+        return
+    front, text = sibling('dsh_roles').front, None
+    for path in sorted(dest.parent.glob('*/SKILL.md')):
+        name = path.parent.name
+        try:
+            meta = front.frontmatter(path.read_text())[0]
+        except (OSError, ValueError):
+            meta = None
+        meta = meta if isinstance(meta, dict) else {}
+        if str(meta.get('retired')).lower() == 'true' or subprocess.run(
+                ['git', '-C', str(target), 'check-ignore', '-q', '--', path.relative_to(target).as_posix()],
+                capture_output=True).returncode == 0 and name != 'peer-messages':
+            continue
+        text = _index(text, name, True, ' '.join(str(meta.get('description') or name).split())[:200])
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text or INDEX_HEAD)
+    print(f'wrote {dest}')
 
 
 def written(root, base, name, text, roles, op=None):

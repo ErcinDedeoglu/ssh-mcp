@@ -71,23 +71,7 @@ def main(argv):
     extra = None
     if guard and not skipped_path(guard) and basename(guard) not in SKIP_FILES and not basename(guard).startswith("."):
         extra = guard
-    agents_dirs, direct_files, child_dirs = build(files, subs, extra)
-
-    required = {""}
-    candidates = set(direct_files) | set(child_dirs) | set(agents_dirs)
-    if extra:
-        candidates.add(dirname(extra))
-    for rel in candidates:
-        if rel == "" or (not eligible_dir(rel, subs) and rel not in agents_dirs):
-            continue
-        if rel in agents_dirs or crowd_of(rel, direct_files, child_dirs) >= threshold:
-            required.add(rel)
-
-    children = {d: [] for d in required}
-    for rel in required:
-        if rel == "":
-            continue
-        children.setdefault(parent_of(rel, required), []).append(rel)
+    required, children, agents_dirs, direct_files, child_dirs = chain_tree(files, subs, threshold, extra)
 
     def on_guard_path(rel):
         if not guard:
@@ -137,6 +121,9 @@ def main(argv):
             down = rel_link("", disk)
             if os.path.isfile(os.path.join(root, "AGENTS.md")):
                 fail(f"fix: in {where} ## Chain add: - Down: `{down}`")
+
+    if reported:
+        fail("fix: what to write in it: read tooling/agent-kit/prompts/INIT-AGENTS.prompt and follow it now")
 
     if "" not in agents_dirs:
         root_disk = os.path.join(root, "AGENTS.md")
@@ -214,7 +201,7 @@ def main(argv):
             for missing in sorted(expect - got_set):
                 fail(f"broken down: {disk} missing `- Down: `{rel_link(rel, missing)}``")
 
-    check_delta_floor(root, required, agents_dirs)
+    check_copies(root, required, agents_dirs, index_only)
 
     if fails:
         fail("AGENTS.md chain broken — forgotten folder or broken up/down link. No opt-out (--no-verify, trivial.md, and env vars do not skip this).")
@@ -223,38 +210,36 @@ def main(argv):
     return 0
 
 
-def check_delta_floor(root, required, agents_dirs):
-    seen = {}
+def check_copies(root, required, agents_dirs, index_only):
+    """Refuse a nested AGENTS.md that says nothing of its own (agents_chain_links.copies). An exact copy is refused
+    wherever it is; a copy but for its path, or an unfilled placeholder, when this change writes it: older kits let
+    those in, so the ones already committed are only named."""
     texts = {}
     for rel in required:
-        if rel == "":
-            continue
         # Generated sidecar indexes share navigation, not product rules.
-        if rel in agents_chain_lib.sidecar_roots or rel == "docs/submodules":
-            continue
-        disk = agents_rel(rel)
-        if rel not in agents_dirs:
+        if rel == "" or rel not in agents_dirs or rel in agents_chain_lib.sidecar_roots or rel == "docs/submodules":
             continue
         text = read_agents(root, rel)
-        if text is None:
-            continue
-        texts[rel] = body_lines(text)
-        for line in texts[rel]:
-            seen[line] = seen.get(line, 0) + 1
-    for rel, lines in sorted(texts.items()):
+        if text is not None:
+            texts[rel] = text
+    found = copies(texts)
+    written = changed(root, index_only) if found else None
+    old = []
+    for rel, why in sorted(found.items()):
         disk = agents_rel(rel)
-        if not lines:
+        if why != "copy" and written is not None and disk not in written:
+            old.append(disk)
             continue
-        stale = [line for line in lines if seen.get(line, 0) >= BOILERPLATE_HITS]
-        if len(stale) * 2 > len(lines):
-            fail(
-                f"{disk} is a template stamp: {len(stale)} of {len(lines)} body lines "
-                f"are boilerplate shared by {BOILERPLATE_HITS}+ nested AGENTS.md"
-            )
-            fail(
-                f"fix: keep the chain links plus the one rule true only for {rel}/, "
-                f"and delete the rest"
-            )
+        if why == "placeholder":
+            fail(f"{disk} is a placeholder nobody filled in: it has no line of its own")
+        else:
+            fail(f"{disk} is a template stamp: every line is boilerplate shared by {BOILERPLATE_HITS}+ nested AGENTS.md"
+                 + (" but for the folder's own path" if why == "path" else ""))
+        fail(f"fix: write one line in {disk} that is true only for {rel}/ (what it holds, or what never to do there), "
+             + ("in place of the placeholder" if why == "placeholder" else "and drop the copied lines; keep ## Chain"))
+    if old:
+        print(f"note: {len(old)} committed AGENTS.md say nothing of their own (a copy but for the path, or an unfilled "
+              f"placeholder); fill each in when you next change it: {', '.join(old[:3])}{' ...' if len(old) > 3 else ''}")
 
 
 if __name__ == "__main__":

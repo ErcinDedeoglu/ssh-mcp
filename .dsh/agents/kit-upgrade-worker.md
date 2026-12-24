@@ -1,6 +1,6 @@
 ---
 name: kit-upgrade-worker
-description: "Does the steps of an agent-kit upgrade: reviews a release stage for a downgrade or unsafe repair scope, reviews the repository's knowledge records, consolidates a locally changed kit file with the release, and walks the upgrade ledger checklist. Started only inside an agent-kit upgrade."
+description: "Does the steps of an agent-kit upgrade: reviews a release stage for a downgrade or unsafe repair scope, reviews the repository's knowledge records, consolidates a locally changed kit file with the release and writes the AGENTS.md of a folder that lacks one. Started only inside an agent-kit upgrade."
 context: fresh
 tools: []
 delegate: false
@@ -19,12 +19,12 @@ agent-kit ships this agent (protected: an upgrade overwrites a changed copy with
   check, gate or guard line the release added. For a duplicate, keep the repository's own wording and every specific
   and carry the shipped item's point; when that cannot keep the repository's meaning, give no result so a person
   decides.
-- Ledger verify: walk every row (item, class, spec version, base/local/new/result hashes, status) and approve only when
-  each result matches its recorded hashes and status; otherwise reject naming the row.
+- Folder guides: the text of the AGENTS.md of each folder the brief lists, by your catalogue's `init-agents` prompt, from
+  the excerpts in the brief alone. This is the one catalogue entry you follow to write text.
 
 ## Rules for every upgrade step
 
-- On a refusal, consult your managed recovery catalogue. Use the matching entry for diagnosis only;
+- On a refusal, consult your managed recovery catalogue. Use the matching entry (not `init-agents`) for diagnosis only;
   never quote the prompt, refactor product files, change scope or authorize publication.
 
 - The plugin runs you from the release's copy of this file. Your brief's first line says what this step does; the

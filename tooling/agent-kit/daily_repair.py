@@ -3,7 +3,8 @@
 
 repair: for daily logs this commit changes (--staged: the index, else changed and untracked
 files), splits context blocks fused by a union merge, retags the bullets this checkout
-added with the current checkout and moves them under a current context block. It never
+added with the current checkout and moves them under a current context block; code inside
+fences and a document kept beside the logs stay as written (G997). It never
 writes review declarations and never touches a log taken as is from a merged branch or a
 staged log with unstaged edits. Dry run unless --write; --stage also stages what it wrote
 (into GIT_INDEX_FILE when a hook set one). Exit 0 nothing to do or written, 1 repairs
@@ -23,7 +24,7 @@ if _KIT.name not in sys.modules:  # siblings load by path, under private names (
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
 BLOCK, fields, matches, split_fused = kit.names("daily_context_blocks", "BLOCK fields matches split_fused")
-BEGIN, END, entry_tag, render = kit.names("knowledge_context", "BEGIN END entry_tag render")
+BEGIN, END, entry_tag, fenced, is_log, render = kit.names("knowledge_context", "BEGIN END entry_tag fenced is_log render")
 Tree, is_daily, resolve = kit.names("knowledge_layout", "Tree is_daily resolve")
 load_projects = kit.load("project_layout").load
 
@@ -57,6 +58,7 @@ def repair_text(path, text, before, theirs, ctx, tag):
     for op, _, _, j1, j2 in difflib.SequenceMatcher(a=before.split("\n"), b=lines, autojunk=False).get_opcodes():
         if op in ("insert", "replace"):
             added.update(range(j1, j2))
+    added -= fenced(lines)
     if theirs is not None:
         kept = set(theirs.split("\n"))
         added = {i for i in added if lines[i] not in kept}
@@ -110,7 +112,7 @@ def repair(args):
         if not base:
             continue
         text = tree.read(path)
-        if not text.strip():
+        if not text.strip() or not is_log(path, text, tree.before(path)):
             continue
         if args.staged and (root / path).is_file() and (root / path).read_text() != text:
             print(f"{path}: skipped: unstaged edits; stage or stash them, then repair")

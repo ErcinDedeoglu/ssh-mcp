@@ -12,9 +12,9 @@ if _KIT.name not in sys.modules:  # siblings load by path, under private names (
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
 
-(RULES, render, validate_context, validate_tags, entry_tag, reviewed, no_evidence) = kit.names(
-    "knowledge_context", "RULES render validate validate_tags entry_tag reviewed no_evidence")
-RECORDS, daily_logs, safe_path, today_logs = kit.names("knowledge_layout", "RECORDS daily_logs safe_path today_logs")
+(INSTALLED, RULES, render, validate_context, validate_tags, entry_tag, reviewed, no_evidence, install_log, today_logs) = kit.names(
+    "knowledge_context", "INSTALLED RULES render validate validate_tags entry_tag reviewed no_evidence install_log today_logs")
+RECORDS, daily_logs, safe_path = kit.names("knowledge_layout", "RECORDS daily_logs safe_path")
 check_links, links = kit.names("knowledge_links", "check_links links")
 CONFIG, HUB, load, owners = kit.names("project_layout", "CONFIG HUB load owners")
 
@@ -66,9 +66,10 @@ def scaffold(tree, assets, sidecars, writes, managed):
             path = f"{base}/{folder}/.gitkeep"
             if not (tree.root / path).exists():
                 writes[path] = ""
-        if not any((tree.root / base / "daily").glob("????-??-??.md")):
-            path = f"{base}/daily/{today}.md"
-            writes[path] = f"# {today}\n\n" + render(tree, project=name) + f"\n- {entry_tag(tree)} Installed knowledge for {name}; product review pending.\n"
+        path = install_log(tree, base, today)
+        refreshed = any(p.startswith(base + "/") and tree.read(p) != text for p, text in writes.items())
+        if (refreshed or not daily_logs(tree, base)) and not (tree.root / path).exists():
+            writes[path] = f"# {today}\n\n" + render(tree, project=name) + f"\n- {entry_tag(tree)} {INSTALLED}\n"
         hub = add_child(hub, rel(HUB, f"{base}/AGENTS.md"))
     writes[HUB] = hub
     for record in ("AGENTS.md", "MEMORY.md"):
@@ -94,7 +95,7 @@ def add_child(text, child):
     down = f"- Down: `{child}`"
     if down not in match.group(1).splitlines():
         body = match.group(1).replace("- Down: (none)", "").rstrip() + "\n" + down + "\n\n"
-        text = text[:match.start(1)] + body + text[match.end(1):]
+        text = text[:match.start(1)] + (body + text[match.end(1):]).rstrip("\n") + "\n"
     return text
 
 
@@ -156,7 +157,8 @@ def validate(tree, sidecars, changed):
         for title, record, marker in (("Memory", "MEMORY.md", "unchanged"),
                                       ("Lessons", "LESSONS.md", "no new lessons"),
                                       ("Decisions", "DECISIONS.md", "no new decisions")):
-            if not tree.changed(f"{base}/{record}") and not any(reviewed(tree, p, f"{title}: reviewed; {marker}.") for p in logs):
+            if not tree.changed(f"{base}/{record}") and not any(
+                    reviewed(tree, p, line) for p in logs for line in (f"{title}: reviewed; {marker}.", INSTALLED)):
                 errors.append(f"project {name}: review {record} in owning evidence or update it")
         for path in tree.paths:
             if (path.startswith((base + "/lessons/", base + "/patterns/"))

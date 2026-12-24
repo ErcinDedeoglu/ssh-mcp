@@ -40,7 +40,7 @@ repository-specific parallel rules in AGENTS.md or memory/DECISIONS.md instead.
 | Merge-aware gates | A merge judges only what it changes: paths taken as is from the merged branch, pins the merged branch bumped, and daily logs whose every line came from one side need no new evidence. A real resolution (product file, record) does. |
 | Staged-only pre-commit | `check.sh --index` and every gate judge the hook's index. Another session's unstaged or untracked files cannot fail your commit; `git commit -- <paths>` uses a temporary index that the gates honour. `check.sh` without `--index` stays the whole-tree check before claiming done. |
 | Note-only commits | A commit that only adds or edits daily logs skips the whole-tree check (`commit_scope.py`); the daily-log name, secret and knowledge checks still run. Anything else in the commit, or any doubt, means the full check. |
-| Context repair | Pre-commit runs `daily.py repair --staged --write --stage`: splits context blocks a union merge fused, retags this checkout's new bullets and moves them under a current block. It never writes review declarations and skips logs with unstaged edits. |
+| Context repair | Pre-commit runs `daily.py repair --staged --write --stage`: splits context blocks a union merge fused, retags this checkout's new bullets and moves them under a current block. It never writes review declarations and skips logs with unstaged edits, code fences, and a report kept in the day's folder (no date as its title, no context block, no tag). |
 | Pinned register | `docs/SUBMODULES.md` and sidecar stamps describe the gitlink in the index, never a checkout, so every clone generates identical bytes. A child checkout on a work branch is reported as branch work, not a pointer bump. |
 | Dirty children | Uncommitted work inside a submodule warns. Staging that submodule's pointer while it is dirty fails. Commit inside the child only if the work is yours; if it is not, stop and ask its owner (never stash, discard or commit someone else's work), or unstage the pointer. |
 | Each gate once | A commit runs every gate once: after a green pre-commit (or a matching gate stamp), prepare-commit-msg trusts that commit's signed verdict and skips what pre-commit judged. `--no-verify` skips pre-commit, leaves no verdict, and runs them all. The hooks resolve `python3` once per run, so a version-manager shim is not paid per gate. |
@@ -127,19 +127,41 @@ commit` of theirs takes yours along, and one `reset --hard` drops everyone's wor
   bring to the user only what a rule reserves for the user, and name that rule. Check the
   raw state first: a "decision" is often already settled.
 
+## Other repositories
+
+In an enrolled checkout the file tools (`write`, `edit`, `apply_patch`) write only in this
+checkout and its linked worktrees, never in a submodule or a `.git` folder. The guard does
+not see what bash writes: do not use bash to get around it (scratch files in a temporary
+folder are fine). So before you start work on another repository, choose one:
+
+- **It has its own sessions or owner:** ask there (Peers), or ask the person to open one.
+- **You maintain it from here** (a fork this repository uses): work in a separate clone in
+  a Git-ignored folder of the main checkout, such as `.work/<name>/`: a submodule stays
+  untouched until you move its pin. The clone has its own AGENTS.md, commits, hooks and
+  pushes. **Push often:** `git clean -ffdx` deletes it, and so does removing a worktree
+  that holds it, so never put it in a linked one. check.sh does not judge its files.
+
 ## Peers
 
 Several DeepSeek Harness sessions on one repository is the normal case: in one
 checkout, in worktrees of one clone, or in several clones. They are peers. In an
 enrolled checkout `/kit peers` lists the live main sessions here, and the
-`list_peer_agents` tool lists the sessions of this Host. `python3
-tooling/agent-kit/peers.py contract` prints this contract in short.
+`list_peer_agents` tool finds the sessions of this Host (by `query` where the tool has
+it). `python3 tooling/agent-kit/peers.py contract` prints this contract in short.
+
+What sessions write each other is recorded in the repository and searchable from either side:
+`tooling/agent-kit/ac-guide.md` (ask with a work id, answer with evidence, look it up, privacy).
 
 ### Peer contract
 
-Peers talk with `send_agent_message`, addressed to a session's id (or `/kit notice <id>
-NOTICE: ...`); a reply goes to the sender's id. A peer's delegated agents cannot be
-reached: address its session. The receiver sees your name and a one-line preview of the first line, so
+Peers talk with `send_agent_message`, addressed to a session's id. A reply names the
+message it answers in `inReplyTo` where the tool has that parameter (an ANSWER must),
+else it goes to the sender's id. Leave `mode` out unless its default does not fit: an
+ANSWER joins the peer's current work where the tool has `inReplyTo`, everything else
+queues. `/kit notice <id> NOTICE: ...` needs no message plugin and wakes nobody; its
+message has no ID, so it cannot be answered by ID, opened or searched with the message
+tools: never ask in one. The peer-messages skill has the rest. A peer's delegated agents
+cannot be reached: address its session. The receiver sees your name and a one-line preview of the first line, so
 the first line starts with the message's kind and says, on its own, what it is about.
 The kind tells the receiver what to do with it:
 

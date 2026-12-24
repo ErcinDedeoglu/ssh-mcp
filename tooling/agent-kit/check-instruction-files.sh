@@ -38,6 +38,21 @@ if [[ -f "$KIT_DIR/release_files.py" ]]; then
            else python3 "$KIT_DIR/release_files.py" tree "$ROOT"; fi 2>&1 || true)
 fi
 
+# A clone does not copy core.hooksPath, and Husky's install changes it: say when git runs other hooks than this
+# checkout's .githooks (#792). Same bytes elsewhere are the kit's too, and so are a parent's wrappers, which call it.
+if (( ! INDEX )) && [[ -f "$ROOT/.githooks/pre-commit" ]] &&
+   [[ "$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" -ef "$ROOT" ]] &&
+   [[ ! -f "$(git -C "$ROOT" rev-parse --absolute-git-dir)/parent-quality-hooks.json" ]]; then
+  _hooks=$(git -C "$ROOT" config --path --get core.hooksPath 2>/dev/null || true)
+  _now=${_hooks:-not set}
+  _hooks=${_hooks:-$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)/hooks}
+  [[ "$_hooks" == /* ]] || _hooks="$ROOT/$_hooks"
+  if ! [[ "$_hooks" -ef "$ROOT/.githooks" ]] && ! { cmp -s "$_hooks/pre-commit" "$ROOT/.githooks/pre-commit" &&
+     cmp -s "$_hooks/prepare-commit-msg" "$ROOT/.githooks/prepare-commit-msg"; }; then
+    warn "commits here run no kit gate: core.hooksPath is $_now, not .githooks. Fix: git config core.hooksPath .githooks"
+  fi
+fi
+
 need AGENTS.md
 need docs/QUALITY.md
 need docs/GROWTH.md
@@ -114,8 +129,8 @@ fi
 if [[ -f "$FILES/memory/MEMORY.md" ]]; then
   n=$(lines "$FILES/memory/MEMORY.md")
   b=$(wc -c <"$FILES/memory/MEMORY.md" | tr -d ' ')
-  if (( n > 200 )); then err "MEMORY.md has $n lines (max 200)"; else ok "MEMORY.md $n lines"; fi
-  if (( b > 25600 )); then err "MEMORY.md is $b bytes (max 25600)"; else ok "MEMORY.md $b bytes"; fi
+  if (( n > 200 )); then err "memory/MEMORY.md has $n lines (max 200)"; else ok "MEMORY.md $n lines"; fi
+  if (( b > 25600 )); then err "memory/MEMORY.md is $b bytes (max 25600)"; else ok "MEMORY.md $b bytes"; fi
   if (( n == 200 )); then at_cap "memory/MEMORY.md" "$n/200 lines"; fi
   if (( b == 25600 )); then at_cap "memory/MEMORY.md" "$b/25600 bytes"; fi
   if grep -qi 'session start' "$FILES/memory/MEMORY.md"; then

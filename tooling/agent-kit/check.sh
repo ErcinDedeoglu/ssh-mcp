@@ -229,10 +229,11 @@ fi
 source "$(cd "$(dirname "$0")" && pwd)/check-submodules.sh"
 KNOWLEDGE_ARGS=("$ROOT")
 (( INDEX )) && KNOWLEDGE_ARGS=(--index "$ROOT")
-if ! env ${INDEX_FILE:+"GIT_INDEX_FILE=$INDEX_FILE"} \
-    python3 "$(cd "$(dirname "$0")" && pwd)/knowledge-check.py" "${KNOWLEDGE_ARGS[@]}"; then
-  fail=1
-fi
+knowledge=$(env ${INDEX_FILE:+"GIT_INDEX_FILE=$INDEX_FILE"} \
+  python3 "$(cd "$(dirname "$0")" && pwd)/knowledge-check.py" "${KNOWLEDGE_ARGS[@]}") || fail=1
+while IFS= read -r _l; do
+  case "$_l" in warn:*) warn "${_l#warn: }" ;; ?*) echo "$_l" ;; esac
+done <<<"$knowledge"
 
 # secret_check.py says `clean` only once it read everything: anything else, nothing at all included, is no ok (G890).
 _staged=(); (( INDEX )) && _staged=("$ROOT")
