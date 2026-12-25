@@ -3,7 +3,7 @@
     {
       "path": "README.md",
       "artifact_class": "Handwritten docs",
-      "sha256": "56b9d81736c47e53a36916f49e3a34b7e9f7de25b9c61af2b4deba4e60a9898d",
+      "sha256": "048b96c2e1100c1228584a771a743065df41a27267d2f3a0c46c76106b991dc1",
       "concern": "User guide for the published npm package",
       "rationale": "npm shows this file as the package page and the tarball ships no docs/ folder, so moving configuration or tool reference out would leave npm users without them. It is close to the 600-line maximum: the next large topic needs its own document."
     },

@@ -32,8 +32,9 @@ export function registerExecuteTool(
         .string()
         .optional()
         .describe(
-          'Content to write to the command stdin. Use for commands that read from stdin ' +
-            'like "cat > file", "bash -s", or piped commands. Content is sent followed by EOF.',
+          'Short text for a command that reads ALL of its stdin, e.g. "cat > file". ' +
+            'The remote shell EXECUTES whatever the command leaves unread, so never pass scripts to ' +
+            '"bash -s": upload the file and run it instead. Not for secrets or binary data.',
         ),
       timeout: z
         .number()

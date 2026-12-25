@@ -386,18 +386,13 @@ execute("./run-tests.sh")       # sees DEBUG=1
 
 Shell sessions are automatically destroyed on disconnect.
 
-**Stdin support:** Provide content to write to the command's stdin. Use this instead of heredocs for commands that read from stdin:
+**Stdin support:** `stdin` is typed into the remote terminal. Use it for short text that the command reads completely:
 
 ```
-# Create a config file (replaces heredoc syntax)
 execute(serverId, "cat > /etc/app.conf", { stdin: "key1=value1\nkey2=value2" })
-
-# Execute a bash script
-execute(serverId, "bash -s", { stdin: "#!/bin/bash\necho 'Hello from script'" })
-
-# Process data with grep/awk/etc
-execute(serverId, "grep -c ERROR", { stdin: logFileContent })
 ```
+
+> **Warning:** the remote shell **executes** any input the command does not read. With `bash -s`, a script that stops early (`set -e`, `exit`) still has its remaining lines run. Lines are also cut at 4096 bytes and control bytes are not passed on. For scripts, larger files and binary data, `upload` the file and then run it. Do not send secrets this way.
 
 **Stall timeout:** By default, commands that produce no output for 10 seconds are considered stalled and terminated. For long-running commands (builds, package installs), pass `stallTimeout: 0` to disable stall detection:
 

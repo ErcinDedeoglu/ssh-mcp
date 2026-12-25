@@ -1,7 +1,7 @@
 ---
 name: ssh-mcp-cli
 version: 1.6.2
-description: "MUST USE the ssh-mcp CLI to run commands on, upload or download files to, check status of, or port-forward to remote servers."
+description: "MUST USE the ssh-mcp CLI to run commands on, upload or download files to, check status of, or port-forward to remote servers. Not for tools that make their own SSH connection, such as Ansible."
 requires:
   bins: ["ssh-mcp"]
 ---
@@ -9,6 +9,10 @@ requires:
 # ssh-mcp CLI Usage Guide
 
 Run commands, transfer files, and forward ports on user-configured SSH servers via `ssh-mcp`. Servers are defined in config (`~/.ssh-mcp/config.json`, plus optional per-project `.ssh-mcp.json` overlay) — never ask the user for host/credentials; discover server IDs with `ssh-mcp servers`.
+
+## Scope
+
+Use `ssh-mcp` for what you do on a server yourself. A deployment tool or runner that makes its own SSH connection (Ansible, Terraform, a project's deploy script) keeps that connection and its checks: run it as its project says, do not route it through `ssh-mcp`, and do not weaken either side's host key or identity checks. If the tool refuses, stop and ask its owner or the user.
 
 ## Version Guard — read this first
 
@@ -34,7 +38,8 @@ This guide is version-matched to the `version:` in the frontmatter. Before relyi
 - **Always discover first.** `ssh-mcp servers --json` lists available server IDs with host/user. If the user's target isn't listed, show them the list — don't invent servers.
 - **Use `--json` for parsing.** Every command supports it; human mode is for display only.
 - **`exec` joins arguments with spaces (like `ssh`).** For shell operators, pipes, or quotes, pass the command as ONE quoted string: `ssh-mcp exec srv "sh -c 'exit 7'"`.
-- **Exit code = remote exit code.** Non-zero means the remote command failed — check `stderr` in the JSON payload, don't retry blindly.
+- **Exit code = remote exit code, except with `--json`:** there `ssh-mcp` exits 0 once the command has run, even if it failed. Always check `exitCode` in the JSON. Don't retry blindly.
+- **`--stdin` is typed into the remote terminal; it is not a clean pipe.** Input the command does not read is **executed by the remote shell**, e.g. the rest of a `bash -s` script after `set -e` or `exit` stops it. Lines are cut at 4096 bytes, control bytes are lost or stall the command, and a line break is added at the end. Use it only for short text that the command reads completely. For scripts, files and binary data: `upload`, then `exec`. Never send secrets through it.
 - **Long-running or silent commands**: add `--stall-timeout 0` (disables the 10s no-output timeout). For commands >5min, use background jobs (below).
 - **Errors are structured.** `server_not_found` → re-run `servers`. `connection_failed` → host/port issue, surface the `reason`. `host_key_rejected` → stop: do not retry, edit config or known-hosts files, or set `hostKeyCheck`; show the user the reason. Only they run `ssh-mcp trust <id>`, in their own terminal. Never print config contents (contains credentials).
 
@@ -50,7 +55,7 @@ ssh-mcp exec <id> <cmd...> [--json]          # run command; exit code propagates
   --timeout <sec>                            # command timeout (default 60)
   --stall-timeout <sec>                      # 0 = allow silent long-runners
   --max-output <chars>                       # truncate stdout beyond N chars (default 10000)
-  --stdin                                    # pipe local stdin to remote command
+  --stdin                                    # short text only, see Key Principles
   --bg [--stall-timeout 0]                   # detach as background job → prints jobId
   --agent-forward                            # forward local SSH agent (git pulls etc.)
 ssh-mcp job list [serverId] [--json]         # list jobs (status + runner liveness)
@@ -86,7 +91,8 @@ Poll every 10-30s (not in a tight loop). Jobs survive the CLI exiting; `msSinceL
 
 - **Diagnose a server**: `status` → `exec <id> "uptime && df -h"` (chained, one string)
 - **Read a remote file**: `ssh-mcp exec <id> "cat /var/log/app.log" --json | jq -r .stdout`
-- **Write a remote file**: `printf 'content' | ssh-mcp exec <id> "cat > /path/file" --stdin`
+- **Write a remote file**: write it locally, then `ssh-mcp upload <id> <local> <remote>`
+- **Run a script**: `upload` it, then `ssh-mcp exec <id> "bash /tmp/x.sh"`
 - **Deploy**: `upload` artifact → `exec` "systemctl restart x" → `exec` "systemctl is-active x"
 - **DB access**: `ssh-mcp forward db-srv localhost 5432 --local-port 15432 &` then connect to `localhost:15432`; stop with `forward-close 15432`
 - **Private network via bastion**: `jump` for one-shots; `forward --via <jumpId>` for tunnels

@@ -25,4 +25,5 @@ Context: [daily evidence](daily/2026-12-23/agent-kit-setup.md), checkout v1.0 at
 - Vitest does not report a `vi.mock` path that matches no file; the real module runs (probe test, 2026-12-23).
 - POSIX shells get prompts that print nothing; a printed `MCP_PROMPT` says once that the shell is ready. On Windows it is still the prompt.
 - Open bug, also in 1.7.1: a command that ends in a heredoc terminator, a `#` comment or a line break stalls, because the end marker is appended to its last line. Putting the marker on a line of its own is no fix: a command that reads stdin would swallow it.
+- Open bug, tested on 1.7.1: stdin goes into the interactive shell, so unread input is executed there (`bash -s` with an early `exit`). Also cut at 4096 bytes per line; control bytes are lost or stall. A separate exec channel without a terminal would fix it.
 - Deeper import paths make Prettier wrap imports, which can push a file near the 200-line limit over it.

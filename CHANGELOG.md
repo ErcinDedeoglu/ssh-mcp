@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`__MCP_PROMPT__`, `__MCP_PROMPT2__`) into their output
 - Logins whose profile resets the prompt through `PROMPT_COMMAND` no longer time out
 
+### Known issues
+
+- Input sent with `--stdin` or `stdin` that the command does not read is executed by the remote shell.
+  README, tool description and skill guide now warn about it and no longer suggest `bash -s`
+
 ### Changed
 
 - Shorter `description` in the shipped agent skill, because agents load it in every session
