@@ -146,7 +146,7 @@ def commit(kit, root, row, base, item, files):
         made = wl.git(tree, *who, 'commit', '-q', '-m', f"{subject} after independent review ({row['job']})",
                       '-m', '\n'.join(body), timeout=HOOKS_S)
         if made.returncode:
-            raise Refused(f'the commit gates refused it (kept in {tree}): {wl.last_lines(made, 4, 400)}')
+            raise Refused(f'the commit gates refused it: {wl.last_lines(made, 4, 400)}')
         tip = wl.out(tree, 'rev-parse', 'HEAD')
         wl.reviewed_commit(tree, base, tip, written)
     return tree, tip, written

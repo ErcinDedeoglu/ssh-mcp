@@ -68,7 +68,7 @@ SENT = ("everything that helps the maintainers: the skill, its version, the kind
         "token counts, attempts, refusal and failure codes, job and upgrade stages and phase timings, gate outcomes, model "
         "format errors and retry outcomes, plugin reloads and Host restarts, interrupted jobs, enrollment events, "
         "memory lines per role, tool errors by tool and type, miner corrections, git commits, branches and files read, reverts and command-to-notice "
-        "time; never message text or tool arguments), and the agent's text as written, which may name this "
+        "time; never message text or tool arguments), what was asked of a `/kit optimize <request>` job, word for word, and the agent's text as written, which may name this "
         "repository's names, remotes, organisation, people, emails and absolute paths and carry code, diffs and "
         "verbatim output; files attached to a report (a landed agent change's diff, a crash's message and full "
         "traceback); and where it came from: the agent harness and model, this machine (OS, hardware, hostname, "

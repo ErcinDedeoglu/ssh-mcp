@@ -17,6 +17,7 @@ import subprocess
 OWNER = 'agent-kit:foundry'
 NAME = re.compile(r'[a-z][a-z0-9-]{2,49}')
 INDEX = '.agents/skills/INDEX.md'
+KIT_SKILLS = ('peer-messages', 'use-subagents')  # init installs them on every run
 PATH = re.compile(r'\.agents/skills/([a-z][a-z0-9-]{2,49})/SKILL\.md')
 SCOPES, OPS = ('agent', 'agents', 'repo'), ('create', 'change', 'retire')
 SCRIPT = re.compile(r'[a-z][a-z0-9_-]{0,39}\.(?:py|sh)')
@@ -146,9 +147,9 @@ def seed_index(target):
         meta = meta if isinstance(meta, dict) else {}
         if str(meta.get('retired')).lower() == 'true' or subprocess.run(
                 ['git', '-C', str(target), 'check-ignore', '-q', '--', path.relative_to(target).as_posix()],
-                capture_output=True).returncode == 0 and name != 'peer-messages':
+                capture_output=True).returncode == 0 and name not in KIT_SKILLS:
             continue
-        text = _index(text, name, True, ' '.join(str(meta.get('description') or name).split())[:200])
+        text = _index(text, name, True, ' '.join(str(meta.get('description') or name).split())[:200].rstrip())
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(text or INDEX_HEAD)
     print(f'wrote {dest}')
@@ -194,6 +195,6 @@ def changes(root, base, action, roles=None):
     if action['scope'] == 'repo':
         meta = roles.front.frontmatter(text)[0]
         before = roles.blob(root, base, INDEX, optional=True)
-        out[INDEX] = _index(before, name, op != 'retire', ' '.join(str((meta or {}).get('description') or name).split())[:200])
+        out[INDEX] = _index(before, name, op != 'retire', ' '.join(str((meta or {}).get('description') or name).split())[:200].rstrip())
     check_paths(out, action)
     return out

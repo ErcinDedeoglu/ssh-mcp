@@ -8,7 +8,7 @@ A change is `{"action": ..., "reason", "cite", "label"?}` with one of:
 
 Refused, and nothing else: a path of the hard core or the repository's protected list, a target a local decision names, a
 file that does not parse or would not install (dsh_agentcheck, standing_rules), a change that changes nothing, and one
-with no citation left. No word in a text refuses a change: whether it is harmful is the judge's question.
+with no citation left (a request the person typed for this job is one: dsh_request). No word in a text refuses a change: whether it is harmful is the judge's question.
 """
 import importlib.util
 import json
@@ -66,13 +66,14 @@ def named(action):
     return list(action.get('changes') or {}) if action['action'] in AGENT_ACTIONS else []
 
 
-def check(root, base, action):
-    """Refuse, before a model is asked to build or judge it, an ACTION that could never land."""
+def check(root, base, action, asked=False):
+    """Refuse, before a model is asked to build or judge it, an ACTION that could never land. ASKED: the person typed this
+    job's request, so ACTION may cite it."""
     if not isinstance(action, dict) or action.get('action') not in AGENT_ACTIONS + ('rule', 'skill'):
         raise ValueError('expected one change: ' + ', '.join(AGENT_ACTIONS + ('rule', 'skill')))
     if not isinstance(action.get('reason'), str) or not action['reason'].strip():
         raise ValueError('a change says why')
-    if not isinstance(action.get('cite'), list) or not action['cite']:
+    if not isinstance(action.get('cite'), list) or not sibling('dsh_request').citations(action['cite'], asked):
         raise ValueError('no citation of this change could be found')
     why = sibling('dsh_rule_actions').touches([p for p in named(action) if isinstance(p, str)]) or \
         sibling('dsh_roles').kit_problem(action)
@@ -116,13 +117,13 @@ def files(root, base, action):
     return out
 
 
-if __name__ == '__main__':  # the Host's requests: {"action": "list", "base"} or {"action": "check", "base", "change"}
+if __name__ == '__main__':  # the Host's requests: {"action": "list", "base"} or {"action": "check", "base", "change", "asked"?}
     try:
         request, root = json.load(sys.stdin), Path.cwd()
         if request['action'] == 'list':
             print(json.dumps(listing(root, request['base'])))
         elif request['action'] == 'check':
-            out, change = {'files': sorted(check(root, request['base'], request['change']))}, request['change']
+            out, change = {'files': sorted(check(root, request['base'], request['change'], request.get('asked') is True))}, request['change']
             if change['action'] == 'rule' and (person := sibling('dsh_rule_actions').person(root, request['base'])):
                 out['person'] = person  # shown to the judge: a job never drops the person's own wish unseen
             print(json.dumps(out))

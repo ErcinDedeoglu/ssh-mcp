@@ -50,7 +50,10 @@ def report_run(root, row):
                   'stages_run': json.dumps([s['stage'] for s in stages if s['verdict'] != 'not run'], separators=(',', ':')),
                   'stages_not_run': json.dumps(list(row.get('notRun') or []), separators=(',', ':'))})
     facts.update(_blocks('stages', stages, prefix=''))
-    what = '; '.join(f"{s['stage']}: {s['verdict']}" + (f" ({s['reason']})" if s['reason'] else '') for s in stages)
+    asked = row.get('request')  # sent like any text of a report; one that holds a secret started no job (dsh_request)
+    if asked:
+        facts['request_by'] = asked['by']
+    what = (f"Asked ({asked['by']}): {asked['text']}\n\n" if asked else '') + '; '.join(f"{s['stage']}: {s['verdict']}" + (f" ({s['reason']})" if s['reason'] else '') for s in stages)
     _send(root, f'fleet:run:{job}', 'run', f'run: job {job[:8]} ended {outcome}', facts, what=what, category='run')
 
 

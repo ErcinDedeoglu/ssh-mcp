@@ -1,14 +1,14 @@
 # Sourced by check-agent-kit.sh / check.sh. Defines print_steer.
 # Shares the caller shell. in_submodule and file_sha must already exist.
 
-# Longest KNOWLEDGE_PATHS prefix owning $1, or empty when it is not kit
+# Sets OWNER: the longest KNOWLEDGE_PATHS prefix owning $1, or empty when it is not kit
 # knowledge. Used to group the steer lists without hiding product changes.
 knowledge_owner() {
-  local p=$1 best="" k
+  local p=$1 k
+  OWNER=""
   for k in "${KNOWLEDGE_PATHS[@]+"${KNOWLEDGE_PATHS[@]}"}"; do
-    if [[ "$p" == "$k" || "$p" == "$k"/* ]] && ((${#k} > ${#best})); then best=$k; fi
+    if [[ "$p" == "$k" || "$p" == "$k"/* ]] && ((${#k} > ${#OWNER})); then OWNER=$k; fi
   done
-  printf '%s' "$best"
 }
 
 # Print one steer category. Kit-generated knowledge records are grouped by the
@@ -22,7 +22,7 @@ print_steer_paths() {
   local owners=() counts=()
   if (($# == 0)); then echo "  (none)"; return; fi
   for p in "$@"; do
-    owner=$(knowledge_owner "$p")
+    knowledge_owner "$p"; owner=$OWNER
     if [[ -z "$owner" ]]; then
       printf '  %s %s\n' "$marker" "$p"
       continue
@@ -114,7 +114,7 @@ print_steer() {
       k=1
       continue
     fi
-    if [[ -n "$head_tops" ]] && grep -qxF -- "$top" <<<"$head_tops"; then
+    if [[ $'\n'"$head_tops"$'\n' == *$'\n'"$top"$'\n'* ]]; then
       v=1
     else
       h=1

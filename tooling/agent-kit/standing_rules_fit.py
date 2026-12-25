@@ -1,5 +1,5 @@
 """The standing rules' own budget. The two JSONL files are the source of truth: AGENTS.md's agent-kit:rules block is
-one pointer line, kit-owned and left out of the repository's caps (own()). The effective rule lines (Rules.body():
+one pointer line, kit-owned and left out of the repository's caps (own()), like the kit's other lines there. The effective rule lines (Rules.body():
 one `- [UID] text` per effective rule) count against the kit's budget (BUDGET: 60 lines, 16384 bytes, 2500 words;
 over()), never against the repository's caps. Those measure only the repository's own text (own()): check.sh's 80
 lines, the lines, bytes and words docs/QUALITY.md sets for the root agent entry file, instruction_caps.py's notices
@@ -13,6 +13,7 @@ one left over.
 """
 
 from pathlib import Path
+import re
 
 BEGIN, END = "<!-- agent-kit:rules:begin -->", "<!-- agent-kit:rules:end -->"
 BUDGET = (("lines", 60), ("bytes", 16384), ("words", 2500))  # the effective rule lines: generous, set here, never by a host
@@ -22,6 +23,13 @@ POINTER = ("The standing rules are in `tooling/agent-kit/rules.jsonl` (the kit's
            "`tooling/agent-kit/repo-rules.jsonl` (this repository's): read both and follow every rule. This repository's "
            "agent maintains the second: it records the person's standing wishes there at once (K11). Foundry's reviewed "
            "path may change it too. Skills: `.agents/skills/INDEX.md`.")
+# What else the kit writes in an entry file is the kit's too, and no more counted than the block (G1014): the links of
+# `## Chain`, the section a first setup gives a hand-written root file (chain_scaffold.py must), and the command table it
+# adds (setup_commands.py). A line anyone else wrote there counts.
+MUST = ("Read `docs/GROWTH.md` before adding a folder, and start a record from `memory/templates/`. The commit checks "
+        "(`tooling/agent-kit/check.sh`) are gates, not suggestions.")
+LINK = re.compile(rb"- (?:Up: (?:\(root\)|`[^`]+`)|Down: (?:\(none\)|`[^`]+`))\s*")
+ROW = re.compile(rb"\| \w+ \| `.*` \(from `[^`]+`; not run at setup\) \|\s*")
 RETIRED_FILE = "tooling/agent-kit/standing-rules.md"
 RETIRED_POINTER = (f"The standing rules are in `{RETIRED_FILE}`, kept out of this file to fit its size caps: read it "
                    f"before anything else and follow every rule there as part of this file.")
@@ -44,8 +52,31 @@ def split(data):
 
 
 def own(data):
-    """The repository's own text of an agent entry file: its bytes without the standing rules block."""
-    return split(data)[0]
+    """The repository's own text of an agent entry file: its bytes without the standing rules block and the lines above."""
+    lines = split(data)[0].splitlines(keepends=True)
+    bare = [line.strip() for line in lines]
+    drop = set()
+
+    def section(head, kits):
+        """Drop the section(s) under HEAD's lines whose filled lines are all KITS, with their blank lines."""
+        for a in [i for i, line in enumerate(bare) if line in head]:
+            b = next((i for i in range(a + 1, len(bare)) if bare[i].startswith(b"## ")), len(bare))
+            if any(bare[a + 1:b]) and all(not line or kits(line) for line in bare[a + 1:b]):
+                drop.update(range(a, b))
+    for i in range(2, len(bare)):  # a table of the kit's own: its two head lines go with its rows
+        if bare[i - 2:i] == [b"| Task | Command |", b"|------|---------|"] and ROW.fullmatch(bare[i]):
+            end = next((j for j in range(i, len(bare)) if not ROW.fullmatch(bare[j])), len(bare))
+            if end == len(bare) or not bare[end].startswith(b"|"):
+                drop.update(range(i - 2, end))
+    table = {bare[i] for i in drop}
+    section((b"## Commands",), table.__contains__)
+    section((b"## MUST", b"## Agent kit"), MUST.encode().__eq__)
+    if bare.count(b"## Chain") == 1:
+        section((b"## Chain",), LINK.fullmatch)
+    kept = [line for i, line in enumerate(lines) if i not in drop]
+    while drop and kept and not kept[-1].strip():  # the blank line that set the kit's lines off, at the end of the file
+        kept.pop()
+    return b"".join(kept)
 
 
 def sizes(data):

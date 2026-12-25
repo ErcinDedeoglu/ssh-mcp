@@ -4,11 +4,11 @@ A skill folder can be a git clone, even one being edited (a symlinked skills che
 release only when nothing under the folder is uncommitted and its commit is on a remote branch, i.e. pushed. Then
 the upgrade runs from a snapshot of that commit (`git archive` into the job's state), so an edit made while the
 session works never reaches it. A folder outside git (a copied or packaged install) is taken as it is.
-Automatic upgrades are off unless a person switches them on (G399): for every clone in a committed file,
-tooling/agent-kit/upgrade.conf (`auto-upgrade=on`), which init never writes, or for one clone with `git config
-agent-kit.auto-upgrade on`. Only a person switches them on or off, and the line names them: `auto-upgrade=on  # by:
+Automatic upgrades are on unless a person switches them off (G1066): for every clone in a committed file,
+tooling/agent-kit/upgrade.conf (`auto-upgrade=off`), which init never writes, or with `git config
+agent-kit.auto-upgrade off`. Only a person switches them on or off, and the line names them: `auto-upgrade=off  # by:
 <who>; why: <their words>; since: <date>` (switch_note reads both forms; a bare line counts too, and check.sh warns
-about it). An off line anywhere still means off.
+about it). `auto-upgrade-clear=off` stops only the agent turn that clears the way (auto_clear.py). An off line anywhere still means off.
 """
 
 import io
@@ -84,16 +84,17 @@ def off_note(value):
     return switch_note(value, OFF)
 
 
+def conf_values(root, name="auto-upgrade"):
+    """What each `NAME=` line of tooling/agent-kit/upgrade.conf says, its note included."""
+    p = Path(root) / CONF
+    rows = (line.partition("=") for line in (p.read_text(errors="replace").splitlines() if p.is_file() else []))
+    return [value for key, _, value in rows if key.strip() == name]
+
+
 def conf_off(root, says=OFF):
     """The committed switch in tooling/agent-kit/upgrade.conf: its note ({} for a bare line) when a line says one of
     SAYS (off, by default), else None."""
-    p = Path(root) / CONF
-    for line in p.read_text(errors="replace").splitlines() if p.is_file() else []:
-        key, _, value = line.partition("=")
-        note = switch_note(value, says) if key.strip() == "auto-upgrade" else None
-        if note is not None:
-            return note
-    return None
+    return next((note for value in conf_values(root) if (note := switch_note(value, says)) is not None), None)
 
 
 def conf_on(root):

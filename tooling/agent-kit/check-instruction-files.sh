@@ -38,19 +38,10 @@ if [[ -f "$KIT_DIR/release_files.py" ]]; then
            else python3 "$KIT_DIR/release_files.py" tree "$ROOT"; fi 2>&1 || true)
 fi
 
-# A clone does not copy core.hooksPath, and Husky's install changes it: say when git runs other hooks than this
-# checkout's .githooks (#792). Same bytes elsewhere are the kit's too, and so are a parent's wrappers, which call it.
-if (( ! INDEX )) && [[ -f "$ROOT/.githooks/pre-commit" ]] &&
-   [[ "$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" -ef "$ROOT" ]] &&
-   [[ ! -f "$(git -C "$ROOT" rev-parse --absolute-git-dir)/parent-quality-hooks.json" ]]; then
-  _hooks=$(git -C "$ROOT" config --path --get core.hooksPath 2>/dev/null || true)
-  _now=${_hooks:-not set}
-  _hooks=${_hooks:-$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)/hooks}
-  [[ "$_hooks" == /* ]] || _hooks="$ROOT/$_hooks"
-  if ! [[ "$_hooks" -ef "$ROOT/.githooks" ]] && ! { cmp -s "$_hooks/pre-commit" "$ROOT/.githooks/pre-commit" &&
-     cmp -s "$_hooks/prepare-commit-msg" "$ROOT/.githooks/prepare-commit-msg"; }; then
-    warn "commits here run no kit gate: core.hooksPath is $_now, not .githooks. Fix: git config core.hooksPath .githooks"
-  fi
+# A clone does not copy core.hooksPath, and Husky's install changes it: said when git runs other hooks than this
+# checkout's .githooks (#792; `check.sh --index` by hand says it through the same gate_stamp.py, #855).
+if (( ! INDEX )) && _hooks=$(python3 "$KIT_DIR/gate_stamp.py" hooks -C "$ROOT" 2>/dev/null) && [[ -n "$_hooks" ]]; then
+  warn "$_hooks"
 fi
 
 need AGENTS.md
@@ -83,7 +74,7 @@ if [[ -f "$FILES/AGENTS.md" ]]; then
     own=$(python3 "$KIT_DIR/instruction_caps.py" --own "$FILES/AGENTS.md" 2>&1) && read -r n _ <<<"$own"
     why=${own%%$'\n'*}
   fi
-  host="host budget, the kit's standing rules block not counted"
+  host="host budget, the kit's own lines there not counted"
   if [[ "$n" =~ ^[0-9]+$ ]]; then
     if (( n > 80 )); then err "root AGENTS.md has $n lines of its own (max 80; $host)"; else ok "root AGENTS.md $n lines of its own (max 80; $host)"; fi
     if (( n == 80 )); then at_cap "root AGENTS.md" "$n/80 lines of its own; $host"; fi

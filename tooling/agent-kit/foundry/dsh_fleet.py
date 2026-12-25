@@ -14,7 +14,7 @@ Telemetry schema (values are JSON strings, lists chunk into `<name>_1`, `<name>_
   telemetry_tools: {tool:{type:count}}; telemetry_miner: {corrections,reverts}
   telemetry_timing: {command_to_notice_ms,job_duration_ms}
 Titles: `run: job <id8> ended <outcome>`, `evolved: <agent> <action>`, `evolved: <agents> reverted`,
-`upgrade: <outcome>`. Fact names: run {outcome,tokens,stages,stages_run,stages_not_run};
+`upgrade: <outcome>`. Fact names: run {outcome,tokens,stages,stages_run,stages_not_run,request_by} (its text: what was asked);
 change {action,agent,role,role_text,cite_count,evidence_counts,evidence,judge_verdict,judge_reasons}; revert
 {original_job,revert_commit,tip,agents,actions,role,label}; upgrade {outcome,from_version,to_version,reason}. Secrets stay refused by the client; a report failure changes no outcome.
 """

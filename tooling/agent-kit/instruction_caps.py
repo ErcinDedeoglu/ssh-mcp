@@ -21,7 +21,7 @@ the sibling modules load at their first use, inside that guard (G409).
 
 Every cap here is the repository's own (the host budget), and an agent entry file (an AGENTS.md, a root CLAUDE.md or
 GEMINI.md) is measured on its own text: the kit's standing-rules block (now the one-line pointer to the two JSONL
-files), its marker lines included, is left out here; the effective rule lines in those JSONL files have the kit's
+files), its marker lines included, and the kit's other lines (standing_rules_fit.own) are left out here; the effective rule lines in those JSONL files have the kit's
 budget instead (standing_rules_fit.py), so the kit's rules never push the repository's text out and the rules are
 never cut to fit it. Each message says which budget it names.
 """
@@ -83,7 +83,7 @@ def measured(rel, data):
 
 def host(rel):
     """Which budget a cap of rel is, for its messages."""
-    return ("host budget: its own text, the kit's standing-rules pointer block is left out (the rules in the JSONL "
+    return ("host budget: its own text, the lines the kit writes there are left out (the rules in the JSONL "
             "files have the kit budget)" if entry_file(rel) else "host budget")
 
 

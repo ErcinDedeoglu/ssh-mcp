@@ -7,6 +7,7 @@
   gate_stamp.py mark --git-pid PID ROOT   (pre-commit, after the full gates passed) leave the verdict
   gate_stamp.py verdict --git-pid PID ROOT (prepare-commit-msg) exit 0 when this commit's pre-commit passed
   gate_stamp.py key [-C DIR]              print the key and what it hashes (debugging a miss)
+  gate_stamp.py hooks [-C DIR]            print the warning when git runs other hooks here than the kit's (#792, #855)
 
 Git holds index.lock while pre-commit and prepare-commit-msg run, so slow gates make every other committer in the
 clone wait. `record` runs the same gates first, without the lock: stage, `record`, then a plain `git commit`.
@@ -48,9 +49,9 @@ if _KIT.name not in sys.modules:  # siblings load by path, under private names (
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
 (GATE_TREES, KIT_IN_CHILD, READ_FILES, SKIP_FILES, SKIP_PARTS, STATES, NoStamp, child_head, commit_rows, file_digest,
- git, inputs, key_of) = kit.names("gate_stamp_inputs",
+ git, inputs, key_of, other_hooks) = kit.names("gate_stamp_inputs",
     "GATE_TREES KIT_IN_CHILD READ_FILES SKIP_FILES SKIP_PARTS STATES NoStamp child_head commit_rows file_digest git "
-    "inputs key_of")
+    "inputs key_of other_hooks")
 
 WEAKENING = ("AGENT_KIT_SKIP", "AGENT_KIT_CHAIN_TEST", "AGENT_KIT_CROWD_THRESHOLD")
 MAX_AGE_S = 3600  # the day is in the key too; a long life only adds risk
@@ -144,6 +145,9 @@ def record(root, or_run=False):
         return 1
     prune(root)
     write(root, "stamps", before, {"key": before, "at": time.time(), "sig": sign(root, "stamp", before)})
+    if other_hooks(root):
+        print(f"gate_stamp: recorded {before[:12]}, but no kit hook runs here to use it: see the warning below")
+        return 0
     print(f"gate_stamp: recorded {before[:12]}; commit now with a plain `git commit -m <msg>` (not -a, not "
           f"-- <paths>) and the hook skips the slow gates")
     return 0
@@ -227,7 +231,7 @@ def verdict(root, git_pid):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for cmd in ("record", "key"):
+    for cmd in ("record", "key", "hooks"):
         sub.add_parser(cmd).add_argument("-C", dest="dir", default=".")
     sub.choices["record"].add_argument("--or-run", action="store_true",
                                        help="inputs that cannot be stamped still get the gates run (check.sh --index)")
@@ -239,7 +243,13 @@ def main(argv=None):
     try:
         root = Path(git(Path(getattr(a, "dir", None) or a.root), "rev-parse", "--show-toplevel"))
         if a.cmd == "record":
-            return record(root, a.or_run)
+            code, away = record(root, a.or_run), other_hooks(root)
+            if away:
+                print(f"warn: {away}")
+            return code
+        if a.cmd == "hooks":
+            print(other_hooks(root) or "")
+            return 0
         if a.cmd == "key":
             rows = inputs(root)
             print(key_of(rows))

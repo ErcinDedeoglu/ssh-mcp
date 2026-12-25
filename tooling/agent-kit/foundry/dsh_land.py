@@ -62,11 +62,11 @@ def ruling(steps, job, sid):
     return data['action'], reply, data.get('onto')
 
 
-def files_of(root, incumbent, base, action, onto=None):
+def files_of(root, incumbent, base, action, onto=None, asked=False):
     """{path: text} of ACTION at BASE after the gate, or Refused with its reason; dsh_moved.Moved when the trunk moved."""
     try:
-        moved.check(root, onto or incumbent, base, action, again=bool(onto))
-        return sibling('dsh_gate').check(root, base, action)
+        moved.check(root, onto or incumbent, base, action, again=bool(onto), asked=asked)
+        return sibling('dsh_gate').check(root, base, action, asked)
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise Refused(str(error)[:300]) from None
 
@@ -75,7 +75,7 @@ def entry(rid, action, reply, files):
     """One row of the job's action table: citations without quotes, never evidence text."""
     names = action.get('agents') if action['action'] == 'skill' else sorted(
         {p.split('/')[2][:-3] for p in files if re.fullmatch(r'\.dsh/agents/[^/]+\.md', p)})
-    cite = [{k: c[k] for k in ('commit', 'path', 'session', 'seq') if k in c} for c in action.get('cite') or [] if isinstance(c, dict)]
+    cite = [{k: c[k] for k in ('commit', 'path', 'session', 'seq', 'request') if k in c} for c in action.get('cite') or [] if isinstance(c, dict)]
     row = {'id': rid, 'action': action['action'], 'agents': names or [], 'reason': action.get('reason'),
            'label': action.get('label'), 'cite': cite, 'evidence': [], 'targets': sorted(files), 'verdict': 'approve',
            'reasons': reply.get('reasons') or [], 'notes': reply.get('notes') or [], 'checker': 'pass', 'refused': None,
@@ -140,7 +140,7 @@ def land(kit, root, event):
                 raise Refused('publication policy changed')
             for left in reversed(range(TRIES)):
                 base, branch = trunk_tip(kit, root, row)
-                files = files_of(root, row['incumbent'], base, action, onto)
+                files = files_of(root, row['incumbent'], base, action, onto, sibling('dsh_request').persons(row))
                 item = entry(rid, action, reply, files)
                 tree, tip, written = landing.commit(kit, root, row, base, item, files)
                 keep = dict(id=rid, tip=tip, base=base, action=item)
@@ -235,6 +235,10 @@ def close(kit, root, d, current, row, event):
         row['read_until'] = event['read_until'] if type(event['read_until']) is int else None
     if 'git_tips' in event:
         row['git_tips'] = sibling('dsh_archive').tips_of(event['git_tips'])
+    if row.get('request'):  # it read for the request only: the next plain job still starts where the last plain one stopped
+        row.update(read_until=None, git_tips=None)
+        if isinstance(event.get('answer'), str):
+            row['answer'] = event['answer'][:1000]
     if event.get('notRun') is not None:
         row['notRun'] = event['notRun']
     ns._write(current, row)

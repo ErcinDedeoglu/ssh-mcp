@@ -77,9 +77,9 @@ def merge(path, was, ours, now):
     return None if out is None else out.decode()
 
 
-def check(root, read, base, action, again):
+def check(root, read, base, action, again, asked=False):
     """Nothing when BASE, the trunk, still has what ACTION was written on at READ; else raise Moved, or ValueError when
-    it is refused. AGAIN: it had its one round."""
+    it is refused. AGAIN: it had its one round. ASKED: as dsh_gate.check takes it."""
     ours, git = texts(action), sibling('dsh_roles').git
     at = lambda commit: {p: seen(root, commit, p, action) for p in ours}
     was, now = (at(read), at(base)) if read != base else ({}, {})
@@ -95,7 +95,7 @@ def check(root, read, base, action, again):
     if any(now[p] is None or was[p] is None and p != RULES for p in paths):
         raise ValueError('created or removed on the trunk since this job read it: ' + names)
     if RULES in paths and action['op'] != 'add':
-        sibling('dsh_gate').check(root, base, action)  # a rule retired there has nothing left to edit
+        sibling('dsh_gate').check(root, base, action, asked)  # a rule retired there has nothing left to edit
     if action.get('op') == 'retire':
         new = action  # its text is made from the newest one when it lands
     else:

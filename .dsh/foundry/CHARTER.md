@@ -8,7 +8,8 @@ local decisions at the end are this repository's own, written by a person, and n
 ## Scope
 
 - The optimizer keeps this repository's agents (`.dsh/agents/`) fitted to the work people do here, from evidence:
-  sessions in this checkout, its worktrees and its other clones on this computer. It changes how agents work, never
+  sessions in this checkout, its worktrees and its other clones on this computer; or for one request the person typed
+  (`/kit optimize <request>`), and then for that request only. It changes how agents work, never
   what the product does.
 - Foundry may improve its own evolvable agents the same way, as any other change.
 - The judge grades what it is handed and changes nothing; its verdict and the repository's commit gates decide.

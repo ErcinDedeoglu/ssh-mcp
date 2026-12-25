@@ -124,6 +124,7 @@ def report(folder, directory, job):
             'reasons': comparison.get('reasons', []), 'rows': comparison.get('rows', {}), 'tests': comparison.get('tests'),
             'paths': comparison.get('targets', []), **spend(rows), **roster(row),
             'stages': stages(row, rows, staged), 'why': row.get('why'), 'git': git(comparison),
+            'request': row.get('request'), 'answer': row.get('answer'),
             'steps': [{'id': r['id'], 'role': r.get('agent_type'), 'status': r.get('status'), 'parent': r.get('parent'),
                        **spend([r]), 'why': r.get('why'), 'stage': staged.get(r['id'])} for r in rows]}
 
@@ -138,7 +139,7 @@ def explain(folder, commit):
             comparison = row.get('comparison') or {}
             return {'job': row['job'], 'name': row.get('name'), 'base': row.get('incumbent'), 'mode': comparison.get('mode'),
                     'paths': comparison.get('targets', []), 'reasons': comparison.get('reasons', []),
-                    **roster(row)}
+                    'request': row.get('request'), **roster(row)}
     raise ValueError('no Foundry job landed this commit')
 
 

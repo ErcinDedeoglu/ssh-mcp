@@ -47,7 +47,7 @@ def managed(path, begin, end, body):
         a = text.index(begin)
         b = text.index(end, a) + len(end)
         lines = managed_block.kept(text[a + len(begin):b - len(end)], body, where=f"{path.name} ({begin.split(':')[1]})",
-                                   generated=r"^\S+/daily/\*\* merge=union$")
+                                   generated=r"^\"?\S.*/daily/\*\*\"? merge=union$")
         rest = text[b:]
         new = managed_block.after_end(text[:a] + block + (rest[1:] if rest.startswith("\n") else rest), end, lines, a)
     else:
@@ -73,7 +73,7 @@ def main(root):
         tree.close()
     attrs = ["# Daily logs are append-only evidence, one file per work stream: union keeps",
              "# both sides. `python3 tooling/agent-kit/daily.py repair` splits fused context blocks.",
-             *[f"{base}/daily/** merge=union" for base in bases],
+             *[(f'"{base}/daily/**"' if " " in base else f"{base}/daily/**") + " merge=union" for base in bases],
              "# One rule a line: rules added on two branches are both kept; check.sh refuses an id that is there twice.",
              "tooling/agent-kit/repo-rules.jsonl merge=union",
              "# An instruction file always merges as normal text, even inside the folders above.",

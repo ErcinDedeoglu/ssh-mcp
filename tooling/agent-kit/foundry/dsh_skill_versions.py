@@ -3,7 +3,7 @@ file, writes carries `version: <semver>` in its frontmatter, computed here and n
 gets 1.0.0 (a version the text carries is replaced), a change the minor version above the one committed at base (1.0.0
 when the base has none, so 1.1.0), and a retire keeps the version (`dsh_skill_actions.written` stamps it). Landing writes
 `.agents/skills/<name>/CHANGELOG.md` (created on the first entry, appended after) in the change's own commit. An entry names the skill's `scripts/` files the same action writes (G804).
-A kit-shipped skill (peer-messages) is bumped the same way from the version in its SKILL.md at base, and its existing
+A kit-shipped skill (peer-messages, use-subagents) is bumped the same way from the version in its SKILL.md at base, and its existing
 CHANGELOG.md gets the entry.
 """
 import importlib.util

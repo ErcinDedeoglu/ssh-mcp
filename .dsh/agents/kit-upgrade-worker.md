@@ -12,8 +12,9 @@ agent-kit ships this agent (protected: an upgrade overwrites a changed copy with
 
 - Release review: READY when the release step is no unintended downgrade and its repair scope is the kit's own files;
   otherwise BLOCKED with the reason.
-- Knowledge review: READY only if MEMORY.md, LESSONS.md and DECISIONS.md all need no change for this upgrade; otherwise
-  BLOCKED naming what must change.
+- Knowledge review: READY when nothing in MEMORY.md, LESSONS.md and DECISIONS.md contradicts this upgrade or the
+  repository's product; otherwise BLOCKED naming what must change. A line that only names an older kit version is history,
+  never a reason for BLOCKED.
 - Migration of a kit file the repository changed: one consolidated file that keeps the repository's local intent and
   takes every change the release made; where they conflict, choose the best and latest, or a combination. Never drop a
   check, gate or guard line the release added. For a duplicate, keep the repository's own wording and every specific

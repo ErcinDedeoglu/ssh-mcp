@@ -19,7 +19,8 @@ goal permissions.
   expected runtime with reasonable headroom. Split independent units across jobs
   in the same turn instead of running them as sequential foreground calls.
   Never end a turn with a required long job still running foreground, and never
-  use a blocking call as an idle-wait: background the job and end the turn.
+  use a blocking call as an idle-wait: background the job and end the turn
+  (`wait_agent` only where the skill `use-subagents` allows it).
   Never use detached `nohup ... &`, shell `&`, or sleep-then-check
   loops to wait for completion. Choose the route from expected runtime and
   evidence, not the default shell timeout; waiting longer in the foreground

@@ -33,6 +33,24 @@ def git(root, *args, index=True, check=True):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def other_hooks(root):
+    """The warning when git runs other hooks here than this checkout's .githooks (a fresh clone, Husky), else None. The
+    same bytes elsewhere are the kit's too, and so are a parent's quality wrappers, which call it."""
+    root = Path(root).resolve()
+    top, folder = (git(root, "rev-parse", *a, check=False) for a in (["--show-toplevel"], ["--absolute-git-dir"]))
+    if (not (root / ".githooks/pre-commit").is_file() or not top or Path(top).resolve() != root
+            or (Path(folder) / "parent-quality-hooks.json").is_file()):
+        return None
+    said = git(root, "config", "--path", "--get", "core.hooksPath", check=False)
+    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir", check=False) or folder
+    hooks = root / (said or Path(common) / "hooks")
+    if hooks.resolve() == (root / ".githooks").resolve() or all(
+            file_digest(hooks / n) == file_digest(root / ".githooks" / n) != "-" for n in ("pre-commit", "prepare-commit-msg")):
+        return None
+    return (f"commits here run no kit gate: core.hooksPath is {said or 'not set'}, not .githooks. "
+            "Fix: git config core.hooksPath .githooks")
+
+
 def file_digest(path):
     try:
         return hashlib.sha256(path.read_bytes()).hexdigest()

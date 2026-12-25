@@ -12,9 +12,9 @@ a person. The hash is replaced as text, so the file keeps its own formatting; ev
 of one file, or of a file and its copy) must take the same new one. A review that held before init and that init
 made stale without restamping it is named, with why. The root AGENTS.md of a kit before 1.14 is compared as init
 lays it out (standing_rules_legacy.adopt): moving the tracked rules into the rules block is the kit's own change,
-which leaves every line a person wrote word for word. `reviews` is a list of rows with a `path`, or a dict keyed by
-path; the file is written back in the shape it has. A file without reviews, or one this cannot read, is left alone;
-this never fails init.
+which leaves every line a person wrote word for word. `reviews` (or `entries`, `files`) is a list of rows with a `path`,
+or a dict keyed by path; the file is written back in the shape it has. A file this can read no review in is left alone
+and named; this never fails init.
 
 NAME (`--by`, init by default) is who wrote, for the lines. Run from the skill folder by init.sh; installed in
 tooling/agent-kit/ for a tool that writes the kit's own entries outside init.
@@ -107,7 +107,21 @@ def reviews(target):
         data = json.loads((target / REVIEWS).read_text())
     except (OSError, ValueError):
         return []
-    rows = data.get("reviews") if isinstance(data, dict) else data
+    return rows(data)
+
+
+def held(data):
+    """What holds the reviews in DATA, the parsed file: a list of rows, or a dict keyed by path. Under `reviews`, or
+    `entries` or `files` as an earlier quality checker wrote it (#867), or at the top."""
+    if not isinstance(data, dict):
+        return data
+    named = [data[k] for k in ("reviews", "entries", "files") if isinstance(data.get(k), (dict, list))]
+    return next((h for h in named if h), named[0] if named else data)
+
+
+def rows(data):
+    """The reviews of DATA, the parsed file: a dict each, with `path` and `sha256`, whichever shape the file has."""
+    rows = held(data)
     if isinstance(rows, dict):  # keyed by path: {"reviews": {"<path>": {"sha256": ...}}}
         rows = [{"path": path, **r} for path, r in rows.items() if isinstance(r, dict)]
     return [r for r in rows or [] if isinstance(r, dict) and isinstance(r.get("path"), str)
@@ -122,8 +136,15 @@ def lines(target, path):
 
 
 def before(target, state, by="init"):
-    held = {}
-    for review in reviews(target):
+    held, found = {}, reviews(target)
+    try:
+        unread = not found and b"sha256" in (target / REVIEWS).read_bytes()
+    except OSError:
+        unread = False
+    if unread:
+        print(f"review_restamp: no review in {REVIEWS.as_posix()} could be read, so none is renewed when {by} changes a "
+              "reviewed file: keep them under `reviews`, each with its `path` and `sha256`")
+    for review in found:
         path = target / review["path"]
         try:
             data = path.read_bytes()

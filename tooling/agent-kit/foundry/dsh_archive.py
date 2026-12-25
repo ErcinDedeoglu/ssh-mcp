@@ -28,7 +28,7 @@ def jobs(folder):
 def checkpoint(folder):
     """The roster review window start (integer ms): where the latest full or roster optimize job stopped reading its
     evidence (`read_until`, G699), so each session event falls in exactly one window; None when no job read any. A job
-    stopped, failed or recovered before mining records `read_until: null` and leaves the window where it was. A record
+    stopped, failed or recovered before mining records `read_until: null` and leaves the window where it was, and so does one that ran for a request (G1043). A record
     from before G699 (no `read_until` key) counts at its `ended` time, as it did. Single-agent optimize records
     (another name or any caseId) and other commands do not count."""
     marks = []

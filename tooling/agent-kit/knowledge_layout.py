@@ -46,6 +46,7 @@ class Tree:
         self.merge_oids = None
         self.blobs = {}
         self.batch = None
+        self.parsed, self.asked = ("", []), {}  # the .gitmodules text parsed last and its paths; before()'s answers
         # HEAD's blob ids, loaded once: equal ids mean equal bytes, so most changed()
         # answers need no read at all (one git process per file made big trees slow).
         self.head_oids = self.tree_oids("HEAD")
@@ -129,7 +130,9 @@ class Tree:
         head = self.head_oids.get(path)
         if head and head[0] in {"100644", "100755"}:
             return self.blob(head[1])
-        return self.git("show", f"HEAD:{path}", optional=True)
+        if path not in self.asked:
+            self.asked[path] = self.git("show", f"HEAD:{path}", optional=True)
+        return self.asked[path]
 
     def merging(self):
         """True while a merge is being committed (MERGE_HEAD exists)."""
@@ -170,17 +173,21 @@ class Tree:
         return True
 
     def modules(self):
-        text = self.read(".gitmodules")
+        text = self.read(".gitmodules")  # read on every call, parsed once: callers ask per changed file
+        if text != self.parsed[0]:
+            self.parsed = (text, self.module_paths(text))
+        for path in self.parsed[1]:
+            safe_path(self.root, path)
+        return list(self.parsed[1])
+
+    def module_paths(self, text):
         r = subprocess.run(["git", "config", "--null", "--file", "-", "--get-regexp",
-                            r"^submodule\..*\.path$"], input=text, env=self.env,
-                           capture_output=True, text=True)
+                            r"^submodule\..*\.path$"], input=text, env=self.env, capture_output=True, text=True)
         if r.returncode not in (0, 1):
             raise ValueError("invalid .gitmodules: " + r.stderr.strip())
         paths = [row.split("\n", 1)[1] for row in r.stdout.split("\0") if row]
         if len(paths) != len(set(paths)):
             raise ValueError("duplicate submodule paths")
-        for path in paths:
-            safe_path(self.root, path)
         return sorted(paths)
 
 
@@ -280,7 +287,6 @@ def resolve(tree, discover=False):
 
 
 if __name__ == "__main__":
-    import sys
     try:
         tree = Tree(sys.argv[1])
         for module in tree.modules():

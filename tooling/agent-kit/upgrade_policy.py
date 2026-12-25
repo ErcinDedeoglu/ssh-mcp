@@ -1,8 +1,8 @@
 """When a background upgrade of a skill is due and allowed (upgrade.py): the repository's version against the skill's
-(a file, or a key of a JSON file), the switches that turn automatic upgrades on (off unless a person switched them on,
-G399), the processes nobody sits at, the waits between tries, and the session's time limit.
+(a file, or a key of a JSON file), the switches of automatic upgrades (on unless a person switched them off, G1066),
+the processes nobody sits at, the waits between tries, and the session's time limit.
 
-  upgrade_policy.py [-C ROOT]   the status line: "upgrades: on demand (/agent-kit)" or "upgrades: automatic (...)"
+  upgrade_policy.py [-C ROOT]   the status line: "upgrades: automatic (...)" or "upgrades: on demand (/kit upgrade); ..."
 """
 
 import importlib.util
@@ -19,14 +19,11 @@ if _KIT.name not in sys.modules:  # siblings load by path, under private names (
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
 out = kit.load("landed").out
-conf_off, conf_on, switch_note, ON = kit.names("upgrade_source", "conf_off conf_on switch_note ON")
+conf_values, switch_note, ON = kit.names("upgrade_source", "conf_values switch_note ON")
 
 STALE_H, RETRY_H, MAX_TRIES = 3, 24, 2
 TIMEOUT_S = 3600
 OFF = ("off", "0", "false", "no")
-# No switch on: off, and an older kit that reads off_why says so in these words (G399).
-DEFAULT = {"where": "the kit's default", "by": "nobody switched them on", "why": "upgrades run when a person asks: "
-           "/agent-kit"}
 SWITCH = "git config agent-kit.auto-upgrade"
 CONF_PATH = "tooling/agent-kit/upgrade.conf"
 
@@ -100,36 +97,30 @@ def dsh_plan(root, kit_version):
 def switches(root):
     """Each switch set for ROOT, strongest first: (where, value it says or None, its note)."""
     env = os.environ.get("AGENT_KIT_AUTO_UPGRADE", "").strip().lower()
-    yield "AGENT_KIT_AUTO_UPGRADE", (env if env in OFF + ON else None), {}
-    for says in (OFF, ON):
-        note = conf_off(root, says)
-        if note is not None:
-            yield CONF_PATH, says[0], note
-    value = out(root, "config", "--get", "agent-kit.auto-upgrade") or ""
-    for says in (OFF, ON):
-        note = switch_note(value, says)
-        if note is not None:
-            yield SWITCH, says[0], note
+    yield "AGENT_KIT_AUTO_UPGRADE", (env if env in OFF + ON else "off" if env else None), {}
+    for where, values in ((CONF_PATH, conf_values(root)),
+                          (SWITCH, out(root, "config", "--get-all", "agent-kit.auto-upgrade").splitlines())):
+        for value in values:
+            on, off_note = switch_note(value, ON), switch_note(value, OFF)
+            unread = {"why": f"its value {value.strip()[:40]!r} is neither on nor off, so it counts as off"}
+            yield where, "off" if on is None else "on", on if on is not None else unread if off_note is None else off_note
 
 
 def off_why(root):
     """Why automatic upgrades do not run for ROOT: where a person switched them off, with the note the switch carries
-    (who decided, why, since when: upgrade_source.switch_note); with none switched on, the kit's DEFAULT. None when a
-    person switched them on and no switch says off. An off line anywhere wins."""
+    (who decided, why, since when: upgrade_source.switch_note). None when no switch says off (G1066): an off value
+    anywhere wins over every on."""
     found = [(where, said, note) for where, said, note in switches(root) if said]
     off_at = next(((w, n) for w, said, n in found if said in OFF), None)
-    if off_at:
-        return {"where": off_at[0], **off_at[1]}
-    return None if found else dict(DEFAULT)
+    return {"where": off_at[0], **off_at[1]} if off_at else None
 
 
 def on_why(root):
-    """Where a person switched automatic upgrades on for ROOT, with the switch's note, else None (off_why says why
-    not)."""
+    """Where a person switched automatic upgrades on for ROOT, with the switch's note; {} where nobody set a switch (on is
+    the default), None when they are off (off_why)."""
     if off_why(root) is not None:
         return None
-    where, _, note = next(s for s in switches(root) if s[1] in ON)
-    return {"where": where, **note}
+    return next(({"where": where, **note} for where, said, note in switches(root) if said in ON), {})
 
 
 def off(root):
@@ -143,10 +134,10 @@ def status_line(root):
     who = f" by {w['by']}" if w.get("by") else ""
     since = f" since {w['since']}" if w.get("since") else ""
     why = f": {w['why']}" if w.get("why") else ""
+    if on == {}:
+        return "upgrades: automatic, after a finished task and before /kit optimize (the default)"
     if not on:  # a person's off line says who switched them off, and since when
-        if off_at.get("where") == DEFAULT["where"]:
-            return "upgrades: on demand (/agent-kit)"
-        return (f"upgrades: on demand (/agent-kit); automatic upgrades switched off{who or ' (nobody recorded who)'}"
+        return (f"upgrades: on demand (/kit upgrade); automatic upgrades switched off{who or ' (nobody recorded who)'}"
                 f"{since}, in {off_at['where']}{why}")
     if not (who or since):
         return f"upgrades: automatic (switched on in {on['where']}; nobody recorded who)"

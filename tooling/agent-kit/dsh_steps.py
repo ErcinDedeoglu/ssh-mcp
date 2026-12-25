@@ -111,6 +111,8 @@ def job_event(root, event):
         if not job:
             raise ValueError('missing job identity')
         if action == 'job-start':
+            if (asked := event.get('request')) is not None and (why := foundry('dsh_request').problem(kit, asked)):
+                return {'status': 'refused', 'why': why}
             if row and orphaned(d, row, event.get('live')):
                 left(root, current, row)
             if row and row['status'] in ('running', 'publishing'):
@@ -123,8 +125,10 @@ def job_event(root, event):
                 ns._write(folder / (row['job'] + '.json'), row)
             receipt = secrets.token_hex(32)
             plan = {k: event[k] for k in ('command', 'session', 'name', 'incumbent', 'candidate', 'caseId', 'route') if k in event}
-            new = dict(plan, job=job, trigger='person', status='running', started=time.time(), host_pid=os.getppid(),
-                       host_node=socket.gethostname(), receipt_hash=digest(receipt))
+            if asked is not None:  # `/kit optimize <what the person wants>`
+                plan['request'] = foundry('dsh_request').kept(asked)
+            new = dict(plan, job=job, trigger='auto' if event.get('auto') is True else 'person', status='running',
+                       started=time.time(), host_pid=os.getppid(), host_node=socket.gethostname(), receipt_hash=digest(receipt))
             f = foundry('dsh_fleet_events')
             if f:
                 f.after_start(root, new, event)
