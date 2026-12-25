@@ -31,6 +31,25 @@ export function createHostKey(type: 'ed25519' | 'rsa' = 'ed25519'): TestHostKey 
   return { privateKey: pair.private, line, blob: Buffer.from(line.split(' ')[1], 'base64') };
 }
 
+/** Retries: after a restart another process can hold the freed port for a moment. */
+async function listen(server: ssh2.Server, port: number): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(port, '127.0.0.1', () => {
+          server.removeListener('error', reject);
+          resolve();
+        });
+      });
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE' || attempt === 40) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+}
+
 export class TestSshServer {
   authAttempts = 0;
   connections = 0;
@@ -66,7 +85,7 @@ export class TestSshServer {
       this.sockets.add(socket);
       socket.on('close', () => this.sockets.delete(socket));
     });
-    await new Promise<void>((resolve) => server.listen(this.port, '127.0.0.1', resolve));
+    await listen(server, this.port);
     this.port = (server.address() as AddressInfo).port;
     this.server = server;
   }
