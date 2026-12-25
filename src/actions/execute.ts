@@ -76,6 +76,9 @@ export async function executeCommand(
       recreated
         ? 'Shell recreated with agent forwarding enabled (previous cwd/env state lost)'
         : undefined,
+      shell.isReady
+        ? undefined
+        : 'The command ended the shell (exit, or a failure under set -e); cwd/env state is lost',
     ].filter((notice) => notice !== undefined);
     if (notices.length > 0) data.notice = notices.join(' ');
 

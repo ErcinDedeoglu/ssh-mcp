@@ -3,7 +3,7 @@
 ## Chain
 
 - Up: `../AGENTS.md`
-- Down: (none)
+- Down: `shell/session/AGENTS.md`
 
 ## Map
 
@@ -18,6 +18,7 @@
 | `shell/mcp-prompt.ts` | Prompt strings shared by adapters and sessions |
 | `shell/adapter/` | Per-shell wrapping (posix, powershell, cmd) and shell detection |
 | `shell/session/` | Persistent shell: queue, prompts, timers, history, stdin |
+| `shell/session/shell-session-close.ts` | Shell ended by itself (exit status) or connection lost |
 | `shell/session/shell-output-parser.ts` | End markers and output parsing (pure) |
 | `forward/` | Local and remote port forwards and their registries |
 | `job/job-registry.ts`, `job/job-store.ts` | Background jobs: in memory (MCP), on disk (CLI) |

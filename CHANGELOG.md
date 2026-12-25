@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A command that ends the shell (`exit`, or a failure under `set -e`) returns its output and exit code
+  instead of the error "Shell session closed unexpectedly", which now only means a lost connection
+  or a killed shell. A `notice` says that the folder and variables of the session are gone
+- On dash and BusyBox ash, a syntax error or an unset variable under `set -u` no longer hangs
+
 ## [1.7.2] - 2026-12-25
 
 ### Security

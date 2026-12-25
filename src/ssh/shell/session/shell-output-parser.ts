@@ -24,6 +24,26 @@ function findStandaloneMarker(buffer: string, marker: string): number {
   return match.index + (match[1] === '\n' ? 1 : 0);
 }
 
+/** After a timeout the prompt still reports the interrupted command; that can precede the next output. */
+const INTERRUPTED_REPORTS = /^\s*(?:__MCP_END_[a-z0-9]+_[a-z0-9]+__\s+\d+\s+)+/;
+
+/** The command's own output: without echoed wrapper lines and prompts. */
+export function cleanOutput(
+  text: string,
+  marker: string,
+  adapter: ShellAdapter,
+  command?: string,
+): string {
+  const lines = stripControlSequences(text).replace(INTERRUPTED_REPORTS, '').split('\n');
+  const output = lines
+    .filter(
+      (line) => !adapter.isEchoedCommandLine(line, marker, command) && line.trim() !== MCP_PROMPT,
+    )
+    .join('\n')
+    .trim();
+  return output.startsWith(MCP_PROMPT) ? output.substring(MCP_PROMPT.length).trim() : output;
+}
+
 export function parseMarkedOutput(
   buffer: string,
   marker: string,
@@ -42,17 +62,8 @@ export function parseMarkedOutput(
   const exitCode = parseInt(exitCodeMatch[1], 10);
   const remaining = afterMarker.replace(/^[\s\r\n]*\d+[\s\r\n]*/, '');
 
-  const lines = beforeMarker.split('\n');
-  const outputLines = lines.filter(
-    (line) => !adapter.isEchoedCommandLine(line, marker, command) && line.trim() !== MCP_PROMPT,
-  );
-  let output = outputLines.join('\n').trim();
-  if (output.startsWith(MCP_PROMPT)) {
-    output = output.substring(MCP_PROMPT.length).trim();
-  }
-
   return {
-    output,
+    output: cleanOutput(beforeMarker, marker, adapter, command),
     exitCode,
     remaining: remaining.replace(new RegExp(`^${MCP_PROMPT}`, 'g'), ''),
   };

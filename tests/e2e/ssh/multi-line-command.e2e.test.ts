@@ -73,4 +73,16 @@ describe.skipIf(!isDockerRunning())('E2E multi-line commands', () => {
     expect((await runCli(['exec', TARGET, command, '--stdin'], { input })).code).toBe(0);
     expect(await run(`sh ${target}/script.sh`)).toBe('unpacked');
   });
+
+  it.each([
+    ['a failure under set -e', 'set -eu; echo a; false; echo NO', 1, 'a'],
+    ['exit', 'echo a; exit 7', 7, 'a'],
+    ['an unset variable under set -u', 'set -u; echo "$NOPE_X"; echo NO', 1, 'unbound variable'],
+  ])('reports %s as JSON', async (_name, command, exitCode, output) => {
+    const result = await runCli(['exec', TARGET, command, '--json']);
+    const data = parseJson<{ stdout: string; exitCode: number }>(result.stdout);
+    expect(data.exitCode).toBe(exitCode);
+    expect(data.stdout).toContain(output);
+    expect(data.stdout).not.toMatch(/NO$|logout/);
+  });
 });

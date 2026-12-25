@@ -9,7 +9,12 @@ function quote(command: string): string {
 }
 
 function reportExit(marker: string): string {
-  return `__MCP_EXIT=$?; echo ""; echo "${marker}"; echo $__MCP_EXIT`;
+  return `__MCP_EXIT=$?; __MCP_END=; echo ""; echo "${marker}"; echo $__MCP_EXIT`;
+}
+
+/** Makes the next prompt report the end: dash and ash drop the rest of the line on some errors. */
+function reportAtPrompt(marker: string): string {
+  return `__MCP_END=${marker}`;
 }
 
 export class PosixShellAdapter implements ShellAdapter {
@@ -20,16 +25,19 @@ export class PosixShellAdapter implements ShellAdapter {
 
   /**
    * The shell prompts between the lines of a multi-line command, inside its output, so both
-   * prompts must print nothing. PS1 expands to nothing instead of being empty, because startup
-   * scripts take an empty PS1 for a non-interactive shell.
+   * prompts must print nothing. PS1 prints only while a command has not reported its end.
    */
   buildInitCommands(): string {
     return [
       // zsh: expand PS1, and stop its line editor from echoing and padding
       '[ -z "${ZSH_VERSION-}" ] || setopt promptsubst nozle nopromptcr nopromptsp',
       'unset PROMPT_COMMAND',
-      "export PS1='${__MCP_NONE-}'",
+      "__MCP_NL=$(printf '\\nx'); __MCP_NL=${__MCP_NL%x}",
+      "export PS1='${__MCP_END:+$__MCP_NL$__MCP_END$__MCP_NL$?$__MCP_NL}'",
       "export PS2=''",
+      // bash: a login shell prints "logout" on exit; keep stderr for a trap that may use it
+      '[ -z "${BASH_VERSION-}" ] || eval \'exit() { local s=$?; if [ -n "$(trap -p EXIT)" ]; ' +
+        'then builtin exit "${1:-$s}"; else builtin exit "${1:-$s}" 2>/dev/null; fi; }\'',
       'export TERM=dumb',
       'export DEBIAN_FRONTEND=noninteractive',
       'unset HISTFILE',
@@ -42,7 +50,7 @@ export class PosixShellAdapter implements ShellAdapter {
   }
 
   wrapCommand(command: string, marker: string): string {
-    return `eval ${quote(command)}; ${reportExit(marker)}\n`;
+    return `${reportAtPrompt(marker)}; eval ${quote(command)}; ${reportExit(marker)}\n`;
   }
 
   /**
@@ -55,7 +63,8 @@ export class PosixShellAdapter implements ShellAdapter {
     const end = `${marker}INPUT`;
     return [
       // Older macOS knows only -D. Without a decoder the command must not run on empty input.
-      '__MCP_D=-d; [ "$(echo eA== | base64 -d 2>/dev/null)" = x ] || __MCP_D=-D; ' +
+      `${reportAtPrompt(marker)}; ` +
+        '__MCP_D=-d; [ "$(echo eA== | base64 -d 2>/dev/null)" = x ] || __MCP_D=-D; ' +
         'if [ "$(echo eA== | base64 "$__MCP_D" 2>/dev/null)" = x ]; then ' +
         `{ base64 "$__MCP_D" 2>/dev/null || :; } <<'${end}' | (eval ${quote(command)})`,
       ...lines,

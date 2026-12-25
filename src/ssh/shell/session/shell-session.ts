@@ -11,8 +11,10 @@ import {
   type HistoryEntry,
   type ExecuteOptions,
 } from './shell-session.types.js';
-import { generateMarker, parseMarkedOutput } from './shell-output-parser.js';
+import { cleanOutput, parseMarkedOutput } from './shell-output-parser.js';
 import { createShellStream, waitForInitialPrompt, waitForMcpPrompt } from './shell-session.io.js';
+import { onShellClosed } from './shell-session-close.js';
+import { createPendingCommand } from './shell-session-command.js';
 import { ShellHistory } from './shell-session-history.js';
 import {
   createTimerState,
@@ -75,20 +77,8 @@ export class ShellSession {
   }
   async execute(cmd: string, options?: ExecuteOptions | number): Promise<ShellExecuteResult> {
     if (!this.isReady) throw new Error('Shell session not initialized');
-    const opts = typeof options === 'number' ? { timeoutMs: options } : (options ?? {});
     return new Promise((resolve, reject) => {
-      const pending: PendingCommand = {
-        command: cmd,
-        marker: generateMarker(),
-        timeoutMs: opts.timeoutMs ?? this.options.timeoutMs,
-        stallTimeoutMs:
-          opts.stallTimeoutMs === undefined ? this.options.stallTimeoutMs : opts.stallTimeoutMs,
-        stdin: opts.stdin,
-        onOutput: opts.onOutput,
-        resolve,
-        reject,
-      };
-      this.commandQueue.push(pending);
+      this.commandQueue.push(createPendingCommand(cmd, options, this.options, { resolve, reject }));
       if (this.commandQueue.length === 1) this.processNextCommand();
     });
   }
@@ -104,7 +94,7 @@ export class ShellSession {
   private setupStreamHandlers(): void {
     if (!this.stream) return;
     this.stream.on('data', (d: Buffer) => this.handleData(d.toString()));
-    this.stream.on('close', () => this.handleClose());
+    onShellClosed(this.stream, (exitCode) => this.handleClose(exitCode));
     this.stream.on('error', (e: Error) => this.handleError(e));
   }
   private handleData(data: string): void {
@@ -128,9 +118,14 @@ export class ShellSession {
       this.buffer = parsed.remaining;
     }
   }
-  private handleClose(): void {
+  private handleClose(exitCode: number | undefined): void {
     this.ready = false;
     this.stream = null;
+    const cmd = this.currentCommand;
+    if (cmd && exitCode !== undefined) {
+      const output = cleanOutput(this.buffer, cmd.marker, this.adapter!, cmd.command);
+      this.completeCurrentCommand(output, exitCode);
+    }
     this.rejectPendingCommands(new Error('Shell session closed unexpectedly'));
   }
   private handleError(err: Error, sendInterrupt = true): void {

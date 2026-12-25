@@ -13,7 +13,8 @@ describe('PosixShellAdapter', () => {
 
   it('sets silent prompts, and no text that could pass for the ready marker', () => {
     const cmds = adapter.buildInitCommands();
-    expect(cmds).toContain("PS1='${__MCP_NONE-}'");
+    expect(cmds).toContain("PS1='${__MCP_END:+");
+    expect(cmds).toContain("PS2=''");
     expect(cmds).not.toContain(MCP_PROMPT);
     expect(cmds).toContain('TERM=dumb');
     expect(cmds).toContain('stty -echo');

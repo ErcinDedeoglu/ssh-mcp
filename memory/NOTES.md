@@ -24,6 +24,7 @@ Context: [daily evidence](daily/2026-12-23/agent-kit-setup.md), checkout v1.0 at
 - `scripts/bundle.mjs` lists the `src/` folders to delete from `dist/`; a folder missing there ships to npm.
 - Vitest does not report a `vi.mock` path that matches no file; the real module runs (probe test, 2026-12-23).
 - POSIX shells get prompts that print nothing; a printed `MCP_PROMPT` says once that the shell is ready. On Windows it is still the prompt.
-- POSIX commands run through `eval '...'`, so a trailing comment or heredoc cannot hide the end marker. Open: on dash and ash a syntax error still stalls, as in 1.7.1.
+- POSIX commands run through `eval '...'`, so a trailing comment or heredoc cannot hide the end marker. dash and ash drop the rest of the line on a syntax error: PS1 then prints the marker.
 - POSIX stdin travels as a base64 heredoc inside the command. Bash history must stay off: joining 1 MB of heredoc lines into it took over 10 s. Windows shells still get stdin typed into the terminal, where unread input can be executed.
+- A shell that ends by itself is told from a lost connection by the SSH exit status (`shell-session-close.ts`).
 - Deeper import paths make Prettier wrap imports, which can push a file near the 200-line limit over it.
