@@ -1,4 +1,8 @@
 // Multi-line commands: the shell prompts between the lines, and none of that may reach stdout.
+import { execFileSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseJson, runCli } from './cli.helpers.js';
 import { isDockerRunning } from './ssh.setup.js';
@@ -45,5 +49,28 @@ describe.skipIf(!isDockerRunning())('E2E multi-line commands', () => {
     const result = await runCli(['exec', TARGET, 'bash -s', '--stdin'], { input });
     expect(result.code).toBe(1);
     expect(await run(`test -e ${file} && echo EXECUTED || echo safe`)).toBe('safe');
+  });
+
+  it.each([
+    ['ignores it', 'true', 0],
+    ['fails before reading it', 'cat > /nope/x', 1],
+    ['does not exist', 'no-such-command', 127],
+  ])('never executes stdin of a command that %s', async (_name, command, code) => {
+    const file = `/tmp/unread-${Date.now()}`;
+    const result = await runCli(['exec', TARGET, command, '--stdin'], { input: `touch ${file}\n` });
+    expect(result.code).toBe(code);
+    expect(await run(`test -e ${file} && echo EXECUTED || echo safe`)).toBe('safe');
+  });
+
+  it('unpacks a tar archive from stdin', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ssh-mcp-tar-'));
+    fs.writeFileSync(path.join(dir, 'script.sh'), 'set -eu\necho unpacked\n');
+    const input = execFileSync('tar', ['-C', dir, '-cf', '-', 'script.sh']);
+    fs.rmSync(dir, { recursive: true });
+
+    const target = `/tmp/tar-${Date.now()}`;
+    const command = `mkdir ${target} && tar -C ${target} -xf -`;
+    expect((await runCli(['exec', TARGET, command, '--stdin'], { input })).code).toBe(0);
+    expect(await run(`sh ${target}/script.sh`)).toBe('unpacked');
   });
 });

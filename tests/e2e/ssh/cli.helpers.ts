@@ -23,7 +23,7 @@ export function cliEntry(): string {
 
 export function runCli(
   args: string[],
-  { timeoutMs = 60000, input = '' }: { timeoutMs?: number; input?: string } = {},
+  { timeoutMs = 60000, input = '' }: { timeoutMs?: number; input?: string | Buffer } = {},
 ): Promise<CliResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [cliEntry(), ...args], {
