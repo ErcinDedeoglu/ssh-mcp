@@ -16,3 +16,4 @@ Every version of this skill, newest last. agent-kit ships it; a Foundry change i
 - 1.5.0 (agent-kit 3.14.5): what each mode does to a busy or idle peer, the order of waiting messages, answering in parts,
   closing a question nobody needs, staying in a conversation, open questions after a compaction, who can read messages, the send limit.
 - 1.6.0 (agent-kit 3.15.0): take back your own question with `withdraws` (message plugin 2.1.0).
+- 1.7.0: the full contract is in `tooling/agent-kit/peer-guide.md`, moved word for word out of `docs/PARALLEL.md`.

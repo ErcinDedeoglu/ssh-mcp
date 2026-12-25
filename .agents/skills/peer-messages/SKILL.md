@@ -1,13 +1,13 @@
 ---
 name: peer-messages
-version: 1.6.0
+version: 1.7.0
 description: Message another DeepSeek Harness session on this computer and answer its messages with no person relaying - find the peer session, send with the ASK/ANSWER/NOTICE/PROPOSE first-line protocol, track delivery, answer an ASK yourself. Use when work needs another session's knowledge, consent or action, or when a message from a peer session arrives.
 ---
 
 # Peer messages
 
 Sessions coordinate through the dsh-agent-message plugin's tools. The kit installs this skill
-(`tooling/agent-kit/kit-files.sha256` lists it); the full contract is `docs/PARALLEL.md`, Peers, and
+(`tooling/agent-kit/kit-files.sha256` lists it); the full contract is `tooling/agent-kit/peer-guide.md`, and
 `python3 tooling/agent-kit/peers.py contract` prints it in short.
 
 **Which version you have:** look at your own `send_agent_message`. With a parameter `inReplyTo`, everything below holds.

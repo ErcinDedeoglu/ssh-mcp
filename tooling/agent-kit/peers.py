@@ -2,7 +2,7 @@
 """Peers: the other DeepSeek Harness (DSH) sessions on this repository, and the contract their messages follow.
 
   peers.py check [ROOT]   memory/agreements/ entries hold (peer_contract.py); exit 1 with `fail:` lines
-  peers.py contract       print the peer contract (docs/PARALLEL.md, Peers)
+  peers.py contract       print the peer contract (tooling/agent-kit/peer-guide.md)
   peers.py list           says where the list is: DSH lists live sessions itself (/kit peers, list_peer_agents)
 
 The DSH bundle's policy refuses a send_agent_message that breaks the contract (peer_contract.problems), and lets a

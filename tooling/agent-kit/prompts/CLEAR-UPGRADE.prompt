@@ -1,34 +1,53 @@
 An Agent Kit upgrade is due in this checkout and something here holds it back. Clear the way and run it, now, in this order.
 
-Automatic upgrades are on here, and this belongs to them: commit and push what lies here, then upgrade. So the line in K5
-about somebody else's uncommitted work does not stop you in step 2, as K5 itself says. Every other rule holds:
-never force, never --no-verify, never a stash.
+The message that started this turn names your case. The kit chose it by the K5 in force here:
+- "everything": K5 lets this prompt commit other people's uncommitted work, for this upgrade. Do so in step 2.
+- "own work only", or no case named: K5 holds in full. Commit only what this session wrote or the person tells you to
+  commit. Leave everything else as it is, staged or not, and go on: the upgrade passes files it does not touch.
+A stricter rule of this repository (its R rules, or its own wording of a K rule) wins over this prompt in both cases. So does
+every other rule: never force, never --no-verify, never a stash.
 
 1. Look. Run git status and git fetch origin; list the commits origin lacks and the ones only origin has; call the `kit`
    tool with "status". If you are not on the trunk branch, or a merge or rebase is under way, stop and report: do not
    switch branches and do not finish somebody's merge or rebase.
-2. Commit everything, the person's and earlier sessions' leftovers too, in sensible parts with messages that say what each
-   part is, through the repository's own checks: stage by path, add the daily note (python3 tooling/agent-kit/daily.py
-   note --stream <name> --reviewed --stage --note "<what>"), tooling/agent-kit/check.sh --index, a plain git commit. A
-   small fix the check asks for, such as a missing command row in AGENTS.md, is yours to make: say so in the report.
-   What git already ignores needs nothing. Leave these as they are and name them in your report:
+2. Commit what your case allows, in sensible parts with messages that say what each part is, through the repository's own
+   checks: stage by path, add the daily note (python3 tooling/agent-kit/daily.py note --stream <name> --reviewed --stage
+   --note "<what>"), tooling/agent-kit/check.sh --index, a plain git commit. A small fix the check asks for, such as a
+   missing command row in AGENTS.md, is yours to make: say so in the report. What git already ignores needs nothing.
+   In "own work only", look at what is staged first (git diff --cached --name-only):
+   - Nothing of others is staged: commit your own files that way. A file that holds both your lines and theirs counts as
+     theirs.
+   - Others have something staged: commit nothing, neither theirs nor yours, unstage nothing, and go on. Your files stay as
+     they are; name them in the report. One of yours that the upgrade writes belongs in the question of step 4.
+   Leave these in both cases and name them in your report:
    - secrets and .env files;
    - caches and big generated output: propose the ignore line;
    - files edited in the last 30 minutes and not by you: another session or the person may be at work on them. (When the
      kit started this turn, no other session of this DSH was busy here.)
    - work that is plainly half done and breaks the checks.
-3. If origin has newer commits, merge them and resolve conflicts yourself. Never rebase commits that are pushed. Then run
-   the repository's tests, and remove what your own runs left behind. Steps 2 and 3 are right even when step 4 ends in a no.
-4. Before any push, read what a push to this branch starts (.github/workflows and other CI files). The upgrade in step 6
-   pushes to the trunk too. Only tests or checks: go on. A production deploy, a release or a secret sync, or you cannot
-   tell: ask the person once with ask_user_question, naming what would start, and that a yes covers both pushes: your
-   commits and the upgrade. Without a yes do not push, skip step 6 and report. The kit does not start this turn again for
-   the same cause and version; when the yes comes later, go on at step 5.
+   A plain commit takes along whatever is staged: when one of these is staged already, by whomever, commit nothing at all,
+   unstage nothing, and report it.
+3. If origin has newer commits, merge them and resolve conflicts yourself. Never rebase commits that are pushed. If work
+   you leave is in the merge's way, merge in a temporary worktree (git worktree add --detach <folder> HEAD), then
+   git merge --ff-only <that commit> here and remove the worktree; if git refuses that too, stop and report. Merged or
+   not, run the repository's tests, then remove what your own runs left behind. Steps 2 and 3 are right even when step 4
+   ends in a no.
+4. Before any push, find what needs the person, and ask it once, in one ask_user_question call. No answer means not now:
+   - What a push to this branch starts (.github/workflows and other CI files). The upgrade in step 6 pushes to the trunk
+     too. Only tests or checks: no question. A production deploy, a release or a secret sync, or you cannot tell: name
+     what would start, and that a yes covers both pushes: your commits and the upgrade. Without a yes do not push, skip
+     step 6 and report.
+   - In "own work only": uncommitted changes to files the upgrade writes, other people's or your own that step 2 left. Name
+     the files, and whatever else is staged, since a commit takes that along: commit them, or leave the upgrade for later?
+     Only on "commit them" do so, with the checks of step 2 (that yes wins over the line about others' staged files, never
+     over the list of what to leave); otherwise, and with no answer, push the commits you have, skip step 6 and report.
+   The kit does not start this turn again for the same cause and version; when a yes comes later, commit the files named, then
+   go on at step 5.
    If they never want this turn here, record it for them:
    git config agent-kit.auto-upgrade-clear "off  # by: <who>; why: <their words>; since: <date>"
 5. Push your commits with a plain git push.
-6. Call the `kit` tool with "upgrade", once, also when files from step 2 were left. If it starts a job, call the tool with
-   "wait" at once: it returns when the job is over. Change nothing here before that, and never poll. If the upgrade is
-   published, run git pull --ff-only; when a file you left is in its way, leave both and say so. If it refused or failed,
-   report its words and do not try again.
+6. Call the `kit` tool with "upgrade", once, also when files from step 2 were left, unless step 4 says
+   skip. If it starts a job, call the tool with "wait" at once: it returns when the job is over. Change nothing here before
+   that, and never poll. If the upgrade is published, run git pull --ff-only; when a file you left is in its way, leave
+   both and say so. If it refused or failed, report its words and do not try again.
 7. Report in at most five lines: what you committed, what you left and why, and the upgrade.

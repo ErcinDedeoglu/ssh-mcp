@@ -192,7 +192,7 @@ if [[ -f "$FILES/memory/lanes/lanes.json" || -d "$FILES/memory/lanes" ]]; then
   fi
 fi
 
-# Peer agreements (optional): one well-formed file per agreement (docs/PARALLEL.md, Peer contract).
+# Peer agreements (optional): one well-formed file per agreement (tooling/agent-kit/peer-guide.md).
 if [[ -d "$FILES/memory/agreements" ]]; then
   if agreements_out=$(python3 "$KIT_DIR/peers.py" check "$FILES" 2>&1); then
     ok "peer agreements"

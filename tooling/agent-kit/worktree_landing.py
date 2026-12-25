@@ -53,7 +53,7 @@ def backoff(n):
 PEER_NOTE = ("peers: tell each session on this repository that this landing changes something for with one "
              "send_agent_message (or `/kit notice <id> NOTICE: ...`) whose first line starts with its kind: `NOTICE: "
              "landed {commit} on {branch}; <what it must do>` (ASK: what you need, PROPOSE <id>: before landing a "
-             "shared change; docs/PARALLEL.md, Peers). A message without a kind is refused. Who they are: /kit peers")
+             "shared change; tooling/agent-kit/peer-guide.md). A message without a kind is refused. Who they are: /kit peers")
 
 
 def peers_on(path):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The peer contract: how DeepSeek Harness (DSH) sessions on one repository message each other (docs/PARALLEL.md,
+"""The peer contract: how DeepSeek Harness (DSH) sessions on one repository message each other (tooling/agent-kit/peer-guide.md,
 Peers). This module holds the contract's text and its checks; peers.py is its command line.
 
   problems(text)             What a message to another session breaks: empty, no kind on its first line, a PROPOSE,
@@ -41,7 +41,7 @@ def id_name(name):
 def contract(self_name):
     you = f"You are {self_name}; your proposals are P-<YYYYMMDD>-{id_name(self_name)}-<n>. " if self_name else ""
     return (
-        "Peer contract (docs/PARALLEL.md, Peers). Message another session with send_agent_message to its session id "
+        "Peer contract (tooling/agent-kit/peer-guide.md). Message another session with send_agent_message to its session id "
         "(/kit peers or list_peer_agents, with a query where the tool has one); its delegated agents cannot be reached. "
         "A reply names the message it answers in inReplyTo where the tool has that parameter (an ANSWER must), else it "
         "goes to the sender's id. Leave mode out unless its default does not fit. A /kit notice message has no ID to "
