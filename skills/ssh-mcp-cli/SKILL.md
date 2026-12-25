@@ -39,7 +39,7 @@ This guide is version-matched to the `version:` in the frontmatter. Before relyi
 - **Use `--json` for parsing.** Every command supports it; human mode is for display only.
 - **`exec` joins arguments with spaces (like `ssh`).** For shell operators, pipes, or quotes, pass the command as ONE quoted string: `ssh-mcp exec srv "sh -c 'exit 7'"`.
 - **Exit code = remote exit code, except with `--json`:** there `ssh-mcp` exits 0 once the command has run, even if it failed. Always check `exitCode` in the JSON. Don't retry blindly.
-- **`--stdin` is typed into the remote terminal; it is not a clean pipe.** Input the command does not read is **executed by the remote shell**, e.g. the rest of a `bash -s` script after `set -e` or `exit` stops it. Lines are cut at 4096 bytes, control bytes are lost or stall the command, and a line break is added at the end. Use it only for short text that the command reads completely. For scripts, files and binary data: `upload`, then `exec`. Never send secrets through it.
+- **`--stdin` passes your input byte for byte (POSIX servers, since 1.7.2);** what the command does not read is discarded. **On Windows servers and up to 1.7.1 it is typed into the terminal, and the remote shell can execute unread input,** e.g. the rest of a `bash -s` script after `exit`: there, `upload` the script and run the file. Also `upload` anything over 1 MB. Avoid secrets.
 - **Long-running or silent commands**: add `--stall-timeout 0` (disables the 10s no-output timeout). For commands >5min, use background jobs (below).
 - **Errors are structured.** `server_not_found` → re-run `servers`. `connection_failed` → host/port issue, surface the `reason`. `host_key_rejected` → stop: do not retry, edit config or known-hosts files, or set `hostKeyCheck`; show the user the reason. Only they run `ssh-mcp trust <id>`, in their own terminal. Never print config contents (contains credentials).
 
@@ -55,7 +55,7 @@ ssh-mcp exec <id> <cmd...> [--json]          # run command; exit code propagates
   --timeout <sec>                            # command timeout (default 60)
   --stall-timeout <sec>                      # 0 = allow silent long-runners
   --max-output <chars>                       # truncate stdout beyond N chars (default 10000)
-  --stdin                                    # short text only, see Key Principles
+  --stdin                                    # send local stdin, see Key Principles
   --bg [--stall-timeout 0]                   # detach as background job → prints jobId
   --agent-forward                            # forward local SSH agent (git pulls etc.)
 ssh-mcp job list [serverId] [--json]         # list jobs (status + runner liveness)

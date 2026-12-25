@@ -386,13 +386,15 @@ execute("./run-tests.sh")       # sees DEBUG=1
 
 Shell sessions are automatically destroyed on disconnect.
 
-**Stdin support:** `stdin` is typed into the remote terminal. Use it for short text that the command reads completely:
+**Stdin support:** `stdin` reaches the command byte for byte, and input it does not read is discarded:
 
 ```
 execute(serverId, "cat > /etc/app.conf", { stdin: "key1=value1\nkey2=value2" })
 ```
 
-> **Warning:** the remote shell **executes** any input the command does not read. With `bash -s`, a script that stops early (`set -e`, `exit`) still has its remaining lines run. Lines are also cut at 4096 bytes and control bytes are not passed on. For scripts, larger files and binary data, `upload` the file and then run it. Do not send secrets this way.
+The command sees the shell's folder and variables, but a `cd` or `export` inside it does not last. The server needs `base64`; without it the command is not run. For more than about 1 MB, use `upload`. Avoid secrets: the remote shell may keep the input briefly in a private temporary file.
+
+> **Windows servers and versions up to 1.7.1:** `stdin` is typed into the remote terminal, and the shell can **execute** input the command does not read. Upload scripts there and run the file.
 
 **Stall timeout:** By default, commands that produce no output for 10 seconds are considered stalled and terminated. For long-running commands (builds, package installs), pass `stallTimeout: 0` to disable stall detection:
 

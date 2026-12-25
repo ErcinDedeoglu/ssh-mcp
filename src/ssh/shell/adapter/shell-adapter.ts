@@ -21,6 +21,12 @@ export interface ShellAdapter {
   /** Wrap a user command with exit code capture and end marker */
   wrapCommand(command: string, marker: string): string;
 
+  /**
+   * Like wrapCommand, with the input as part of the command. Without this method the input is
+   * typed into the terminal, where the shell executes whatever the command leaves unread.
+   */
+  wrapCommandWithStdin?(command: string, marker: string, stdin: string | Buffer): string;
+
   /** Check if a line is an echoed wrapper/user command that should be filtered from output */
   isEchoedCommandLine(line: string, marker: string, command?: string): boolean;
 

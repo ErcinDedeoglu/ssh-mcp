@@ -27,7 +27,7 @@ export interface PendingCommand {
   marker: string;
   timeoutMs: number;
   stallTimeoutMs: number | null;
-  stdin?: string;
+  stdin?: string | Buffer;
   onOutput?: (chunk: string) => void;
   resolve: (result: ShellExecuteResult) => void;
   reject: (error: Error) => void;
@@ -36,7 +36,7 @@ export interface PendingCommand {
 export interface ExecuteOptions {
   timeoutMs?: number;
   stallTimeoutMs?: number | null; // undefined = use session default, null/0 = disabled
-  stdin?: string; // Content to write to command's stdin (sent after command, followed by EOF)
+  stdin?: string | Buffer; // The command's stdin, passed byte for byte on POSIX shells
   onOutput?: (chunk: string) => void; // Callback for streaming output during execution
 }
 

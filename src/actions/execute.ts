@@ -6,7 +6,7 @@ import { DEFAULT_MAX_OUTPUT_LENGTH, truncateOutput } from '../output/truncation.
 export interface ExecuteInput {
   serverId: string;
   command: string;
-  stdin?: string;
+  stdin?: string | Buffer;
   timeout?: number;
   stallTimeout?: number | null;
   maxOutputLength?: number;

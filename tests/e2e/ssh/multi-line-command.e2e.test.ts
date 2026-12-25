@@ -30,4 +30,20 @@ describe.skipIf(!isDockerRunning())('E2E multi-line commands', () => {
   it('works after set -u and leaves PS1 set for startup scripts', async () => {
     expect(await run('set -u\ntest -n "$PS1" && echo ok')).toBe('ok');
   });
+
+  it.each([
+    ['a comment', 'echo a # note', 'a'],
+    ['a heredoc', 'cat <<X\nhi\nX', 'hi'],
+    ['a line break', 'echo a\n', 'a'],
+  ])('does not hang on a command that ends in %s', async (_name, command, expected) => {
+    expect(await run(command)).toBe(expected);
+  });
+
+  it('never executes stdin that the command leaves unread', async () => {
+    const file = `/tmp/leftover-${Date.now()}`;
+    const input = `set -e\nfalse\ntouch ${file}\n`;
+    const result = await runCli(['exec', TARGET, 'bash -s', '--stdin'], { input });
+    expect(result.code).toBe(1);
+    expect(await run(`test -e ${file} && echo EXECUTED || echo safe`)).toBe('safe');
+  });
 });

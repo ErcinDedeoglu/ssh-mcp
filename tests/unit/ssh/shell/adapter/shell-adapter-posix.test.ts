@@ -19,9 +19,9 @@ describe('PosixShellAdapter', () => {
     expect(cmds).toContain('stty -echo');
   });
 
-  it('wrapCommand uses semicolon separator and $?', () => {
+  it('wrapCommand quotes the command for eval and reports $?', () => {
     const wrapped = adapter.wrapCommand('ls -la', '__MARKER__');
-    expect(wrapped).toContain('ls -la;');
+    expect(wrapped).toContain("eval 'ls -la';");
     expect(wrapped).toContain('__MCP_EXIT=$?');
     expect(wrapped).toContain('echo "__MARKER__"');
     expect(wrapped).toContain('echo $__MCP_EXIT');

@@ -6,12 +6,12 @@ import { report } from '../output.js';
 
 const UNLIMITED = Number.MAX_SAFE_INTEGER;
 
-async function readStdin(): Promise<string> {
+async function readStdin(): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) {
     chunks.push(chunk as Buffer);
   }
-  return Buffer.concat(chunks).toString('utf-8');
+  return Buffer.concat(chunks);
 }
 
 export function registerExecCommand(program: Command): void {
@@ -26,7 +26,10 @@ export function registerExecCommand(program: Command): void {
     .option('--timeout <seconds>', 'command timeout in seconds')
     .option('--stall-timeout <seconds>', 'max seconds without output (0 disables)')
     .option('--max-output <chars>', 'truncate output to N chars')
-    .option('--stdin', 'read local stdin and send to the command')
+    .option(
+      '--stdin',
+      'send local stdin to the command (Windows servers: unread input can be executed)',
+    )
     .option('--agent-forward', 'enable SSH agent forwarding')
     .option('--bg', 'run as a background job (detach; poll with `job check`)');
 

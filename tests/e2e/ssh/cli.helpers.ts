@@ -21,11 +21,15 @@ export function cliEntry(): string {
   return path.resolve('dist/index.js');
 }
 
-export function runCli(args: string[], timeoutMs = 60000): Promise<CliResult> {
+export function runCli(
+  args: string[],
+  { timeoutMs = 60000, input = '' }: { timeoutMs?: number; input?: string } = {},
+): Promise<CliResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [cliEntry(), ...args], {
       env: { ...process.env, SSH_MCP_CONFIG: getShardConfigPath(), SSH_MCP_AUTO_UPDATE: '0' },
     });
+    child.stdin.end(input);
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => {

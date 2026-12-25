@@ -8,7 +8,7 @@ export interface WriteCommandOptions {
   adapter: ShellAdapter;
   command: string;
   marker: string;
-  stdin?: string;
+  stdin?: string | Buffer;
   /** Called before each delayed write to verify the stream is still usable. */
   isAlive: () => boolean;
 }
@@ -19,12 +19,17 @@ export interface WriteCommandOptions {
  */
 export function writeCommand(opts: WriteCommandOptions): void {
   const { stream, adapter, command, marker, stdin, isAlive } = opts;
+  if (stdin !== undefined && adapter.wrapCommandWithStdin) {
+    stream.write(adapter.wrapCommandWithStdin(command, marker, stdin));
+    return;
+  }
   stream.write(adapter.wrapCommand(command, marker));
 
   if (stdin !== undefined) {
     setTimeout(() => {
       if (!isAlive()) return;
-      stream.write(stdin.endsWith('\n') ? stdin : stdin + '\n');
+      const text = stdin.toString();
+      stream.write(text.endsWith('\n') ? text : text + '\n');
       stream.write(adapter.eofChar);
     }, STDIN_DELIVERY_DELAY_MS);
   }

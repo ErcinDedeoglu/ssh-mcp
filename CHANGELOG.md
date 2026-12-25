@@ -7,19 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `--stdin` / `stdin` on POSIX servers is no longer typed into the remote terminal. Until now the
+  remote shell executed input that the command left unread, e.g. the rest of a `bash -s` script
+  after `set -e` or `exit` stopped it. Windows servers still work the old way
+
 ### Fixed
 
 - Multi-line commands on bash, zsh and other POSIX shells no longer mix internal markers
   (`__MCP_PROMPT__`, `__MCP_PROMPT2__`) into their output
+- `--stdin` passes input byte for byte: no added line break, no cut at 4096 bytes, binary data works
+- Commands that end in a comment, a heredoc or a line break no longer hang
 - Logins whose profile resets the prompt through `PROMPT_COMMAND` no longer time out
-
-### Known issues
-
-- Input sent with `--stdin` or `stdin` that the command does not read is executed by the remote shell.
-  README, tool description and skill guide now warn about it and no longer suggest `bash -s`
 
 ### Changed
 
+- With `--stdin`, a `cd` or `export` in the command no longer lasts, and the server needs `base64`
 - Shorter `description` in the shipped agent skill, because agents load it in every session
 
 ## [1.7.1] - 2026-12-24

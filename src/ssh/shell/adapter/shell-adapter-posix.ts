@@ -3,6 +3,15 @@ import type { ShellAdapter } from './shell-adapter.js';
 import type { ConcreteShellType } from '../../../config/types.js';
 import { MCP_PROMPT } from '../mcp-prompt.js';
 
+/** One shell word. With eval, a trailing comment, heredoc or line break cannot hide the end marker. */
+function quote(command: string): string {
+  return `'${command.replace(/'/g, `'\\''`)}'`;
+}
+
+function reportExit(marker: string): string {
+  return `__MCP_EXIT=$?; echo ""; echo "${marker}"; echo $__MCP_EXIT`;
+}
+
 export class PosixShellAdapter implements ShellAdapter {
   readonly shellType: ConcreteShellType = 'posix';
   readonly eofChar = '\x04';
@@ -24,6 +33,8 @@ export class PosixShellAdapter implements ShellAdapter {
       'export TERM=dumb',
       'export DEBIAN_FRONTEND=noninteractive',
       'unset HISTFILE',
+      // bash: joining each line of a large stdin into its history takes far too long
+      '[ -z "${BASH_VERSION-}" ] || set +o history',
       'stty -echo 2>/dev/null || true',
       // Says once that the shell is ready; split so that the echoed line does not match
       `printf '%s%s\\n' ${MCP_PROMPT.slice(0, 6)} ${MCP_PROMPT.slice(6)}`,
@@ -31,7 +42,27 @@ export class PosixShellAdapter implements ShellAdapter {
   }
 
   wrapCommand(command: string, marker: string): string {
-    return `${command}; __MCP_EXIT=$?; echo ""; echo "${marker}"; echo $__MCP_EXIT\n`;
+    return `eval ${quote(command)}; ${reportExit(marker)}\n`;
+  }
+
+  /**
+   * base64 in a heredoc: exact bytes, short lines, and nothing the terminal would interpret.
+   * The subshell keeps an `exit` in the command from closing the session on zsh.
+   */
+  wrapCommandWithStdin(command: string, marker: string, stdin: string | Buffer): string {
+    const encoded = Buffer.from(stdin as string).toString('base64');
+    const lines = encoded.match(/.{1,76}/g) ?? [];
+    const end = `${marker}INPUT`;
+    return [
+      // Older macOS knows only -D. Without a decoder the command must not run on empty input.
+      '__MCP_D=-d; [ "$(echo eA== | base64 -d 2>/dev/null)" = x ] || __MCP_D=-D; ' +
+        'if [ "$(echo eA== | base64 "$__MCP_D" 2>/dev/null)" = x ]; then ' +
+        `{ base64 "$__MCP_D" 2>/dev/null || :; } <<'${end}' | (eval ${quote(command)})`,
+      ...lines,
+      end,
+      `else echo "ssh-mcp: stdin needs the base64 command on the server; upload a file instead" >&2; ` +
+        `(exit 127); fi; ${reportExit(marker)}\n`,
+    ].join('\n');
   }
 
   isEchoedCommandLine(line: string, marker: string): boolean {

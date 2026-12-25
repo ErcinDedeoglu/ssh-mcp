@@ -142,7 +142,7 @@ describe('ShellSession auto-detection', () => {
       expect(eofWrite).toBe('\x1A'); // Windows EOF
     });
 
-    it('uses correct EOF char for detected posix', async () => {
+    it('puts stdin into the command for detected posix', async () => {
       const { ShellSession } =
         await import('../../../../../src/ssh/shell/session/shell-session.js');
       mockWaitForInitialPrompt.mockResolvedValue('$ ');
@@ -152,8 +152,8 @@ describe('ShellSession auto-detection', () => {
 
       void session.execute('cat', { stdin: 'data' });
       await vi.advanceTimersByTimeAsync(100);
-      const eofWrite = mockWrite.mock.calls[2]?.[0] as string;
-      expect(eofWrite).toBe('\x04'); // POSIX EOF
+      expect(mockWrite).toHaveBeenCalledTimes(1); // Nothing is typed after the command
+      expect(mockWrite.mock.calls[0][0]).toContain(Buffer.from('data').toString('base64'));
     });
   });
 

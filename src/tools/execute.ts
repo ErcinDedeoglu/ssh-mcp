@@ -32,9 +32,8 @@ export function registerExecuteTool(
         .string()
         .optional()
         .describe(
-          'Short text for a command that reads ALL of its stdin, e.g. "cat > file". ' +
-            'The remote shell EXECUTES whatever the command leaves unread, so never pass scripts to ' +
-            '"bash -s": upload the file and run it instead. Not for secrets or binary data.',
+          'Input for a command that reads stdin, e.g. "cat > file". On Windows servers the remote ' +
+            'shell can EXECUTE input the command leaves unread: upload scripts there instead.',
         ),
       timeout: z
         .number()

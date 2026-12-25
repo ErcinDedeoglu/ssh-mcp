@@ -115,7 +115,7 @@ describe.skipIf(!isDockerRunning())('E2E Execute Tool - Stdin Basic', () => {
 
     expect(result.isError).toBeUndefined();
     const parsed = JSON.parse(result.content[0].text);
-    expect(parsed.stdout.trim()).toBe('1');
+    expect(parsed.stdout.trim()).toBe('0');
     expect(parsed.exitCode).toBe(0);
 
     pool.clear();
