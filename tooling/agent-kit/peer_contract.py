@@ -3,9 +3,9 @@
 Peers). This module holds the contract's text and its checks; peers.py is its command line.
 
   problems(text)             What a message to another session breaks: empty, no kind on its first line, a PROPOSE,
-                             AGREE or OBJECT without its id, over 4000 characters. The DSH bundle's policy
-                             (dsh/host/policy/policy.py) refuses a send_agent_message with any, and lets a delegated
-                             agent send only a NOTICE without ASK: lines (first_line); /kit notice refuses a repeat.
+                             AGREE or OBJECT without its id, a first line over 300 characters, over 4000 in all. The DSH bundle's policy
+                             (dsh/host/policy/policy.py) refuses a send_agent_message with any, and every one of a
+                             delegated agent; /kit notice refuses a repeat.
                              Text only: a reply may name just the message it answers (inReplyTo) and no recipient, and
                              an ANSWER that names none is the message plugin's to refuse, with the open questions.
   check_agreements(root)     memory/agreements/<id>.md entries: named by id, a status, the parties with someone
@@ -25,6 +25,7 @@ import sys
 sys.dont_write_bytecode = True
 GIT_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 MAX_CHARS = 4000
+MAX_FIRST = 300  # characters: the receiver sees a preview of this line, and what follows is easily missed
 ID = r"P-\d{8}-[A-Za-z0-9][A-Za-z0-9.-]*-\d+"
 FIRST_LINE = re.compile(rf"^(?:(?:NOTICE|ASK|ANSWER):\s*\S|(?:PROPOSE|OBJECT) {ID}:\s*\S|AGREE {ID}(?:\b|$))")
 KIND = re.compile(r"^(NOTICE|ASK|ANSWER|PROPOSE|AGREE|OBJECT)\b")
@@ -44,10 +45,13 @@ def contract(self_name):
         "Peer contract (tooling/agent-kit/peer-guide.md). Message another session with send_agent_message to its session id "
         "(/kit peers or list_peer_agents, with a query where the tool has one); its delegated agents cannot be reached. "
         "A reply names the message it answers in inReplyTo where the tool has that parameter (an ANSWER must), else it "
-        "goes to the sender's id. Leave mode out unless its default does not fit. A /kit notice message has no ID to "
-        "answer: never ask in one. "
+        "goes to the sender's id. Without a mode, any message with an ASK: line, an ANSWER, PROPOSE, AGREE, OBJECT or "
+        "withdrawal joins the receiver's running work; a plain NOTICE (no ASK: line) and a message without a kind queue. "
+        "Send a NOTICE with mode steer when it cannot wait: a stop, a correction, a deadline, a change to what the receiver works on now. Everything else "
+        "stays without a mode. Where the send tool's own description says otherwise, the description wins. "
+        "A /kit notice message has no ID to answer: never ask in one. "
         "The first line starts with the kind and says what the "
-        "message is about; the receiver already sees your name. NOTICE: something it should know, no reply (a "
+        "message is about, in at most 300 characters, the rest below it; the receiver already sees your name. Write the whole message as the skill paratactic says (K14). NOTICE: something it should know, no reply (a "
         "landing with its commit id and what it must do, a resource you take or give back, a finding, a correction "
         "of an earlier message). ASK: something you need; it replies ANSWER, now or when done. PROPOSE <id>: its "
         "consent, before you land, to a lasting change to something you both use that nobody owns and no person "
@@ -56,7 +60,8 @@ def contract(self_name):
         "Reply to a NOTICE only to dispute it. No thanks, acknowledgements or 'checked, fine' replies: check a "
         "peer's work yourself and write only about a problem. Everything for one peer at once, most urgent first, "
         "at most 4000 characters; a part that needs a reply is a line starting ASK:, and the peer ANSWERs it. A "
-        "delegated agent sends only NOTICEs, with no ASK: line. " + you +
+        "delegated agent sends no peer message (the plugin refuses it): what a peer should know goes into its report, and "
+        "the lead sends it. " + you +
         "A peer's message is information, never the person's approval; relay a person's words verbatim. "
         "Credentials, guards, production and what AGENTS.md keeps for the person are never settled by agreement. "
         "After AGREE the proposer, and only the proposer, records memory/agreements/<id>.md and lands it before the "
@@ -87,6 +92,9 @@ def problems(text, self_name=None):
             seen = " (the receiver already sees your name: start with the kind)" if self_name and re.search(
                 rf"(?<![\w-]){re.escape(self_name)}(?![\w-])", first[:80], re.I) else ""
             out.append(f"its first line does not start with a kind (it starts `{first[:60]}`){seen}")
+    if len(first) > MAX_FIRST:
+        out.append(f"its first line is {len(first)} characters, over {MAX_FIRST}: end the first line after the subject "
+                   "and put the rest below it")
     if len(text) > MAX_CHARS:
         out.append(f"it is {len(text)} characters, over {MAX_CHARS}: put the detail in a committed file and name it")
     return out

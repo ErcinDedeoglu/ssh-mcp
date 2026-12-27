@@ -17,7 +17,7 @@ import subprocess
 OWNER = 'agent-kit:foundry'
 NAME = re.compile(r'[a-z][a-z0-9-]{2,49}')
 INDEX = '.agents/skills/INDEX.md'
-KIT_SKILLS = ('peer-messages', 'use-subagents')  # init installs them on every run
+KIT_SKILLS = ('peer-messages', 'use-subagents', 'paratactic')  # init installs them on every run
 PATH = re.compile(r'\.agents/skills/([a-z][a-z0-9-]{2,49})/SKILL\.md')
 SCOPES, OPS = ('agent', 'agents', 'repo'), ('create', 'change', 'retire')
 SCRIPT = re.compile(r'[a-z][a-z0-9_-]{0,39}\.(?:py|sh)')

@@ -17,3 +17,8 @@ Every version of this skill, newest last. agent-kit ships it; a Foundry change i
   closing a question nobody needs, staying in a conversation, open questions after a compaction, who can read messages, the send limit.
 - 1.6.0 (agent-kit 3.15.0): take back your own question with `withdraws` (message plugin 2.1.0).
 - 1.7.0: the full contract is in `tooling/agent-kit/peer-guide.md`, moved word for word out of `docs/PARALLEL.md`.
+- 1.8.0: which kinds join the receiver's running work without a mode (message plugin 2.2.0) and when a NOTICE takes `steer`; a
+  question that arrives while you work may go to a background subagent; a delegated agent sends no peer message.
+- 1.9.0: the first line holds at most 300 characters (a longer one is refused); a sent NOTICE that seems to ask for something
+  without an `ASK:` line gets its sender a note.
+- 1.10.0: every message is written as the skill `paratactic` says.

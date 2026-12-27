@@ -5,6 +5,7 @@ Crowd counting lives in agents_chain_lib.py (link parsing, scope and git reads
 in agents_chain_*.py beside it) so this entry stays the hook target.
 """
 import importlib.util
+import signal
 import sys
 from pathlib import Path
 
@@ -243,6 +244,7 @@ def check_copies(root, required, agents_dirs, index_only):
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # check.sh stops it: the git it waits for ends too
     try:
         sys.exit(main(sys.argv[1:]))
     except RuntimeError as e:  # the staged reader failed closed: never judge a partial file

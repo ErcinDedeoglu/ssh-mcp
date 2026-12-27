@@ -43,6 +43,7 @@ any other start of one.
 - Then the evidence: what was checked, how (commands, `path:line`), and what
   it showed, in about 1-2k tokens.
 - Anything bigger (lists, logs, transcripts) goes to a file the result names.
+- It is written as `.agents/skills/paratactic/SKILL.md` says (K14).
 - Failures are stated as failures: a skipped check, a red test, a guess. A
   worker never reports done for work it did not verify.
 - A worker records no standing rule. When the person's own words reach it, it

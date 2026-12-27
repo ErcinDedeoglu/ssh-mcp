@@ -24,7 +24,8 @@ SHAPES = [
     ("secret", "slack-token", r"\bxox[abposr]-[A-Za-z0-9-]{10,}"),
     ("secret", "api-key", r"\b(?:sk|rk|pk)[-_](?:live|test|ant|proj)?[-_]?[A-Za-z0-9_-]{20,}"),
     ("secret", "google-api-key", r"\bAIza[0-9A-Za-z_-]{35}\b"),
-    ("secret", "jwt", r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
+    # Read from the start of a run of its characters to the first `eyJ`: from each one, a long run took minutes (G1118).
+    ("secret", "jwt", r"(?<![A-Za-z0-9_-])(?:(?!\beyJ)[A-Za-z0-9_-])*\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
 ]
 
 

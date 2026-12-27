@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Generated hook dispatcher. agent-kit's kit and quality phases use these exact bytes, and an upgrade rewrites them. The
-# repository's own gates live in .githooks/gates.d/ (see the end of this file), which no upgrade touches: never edit this
-# file or a pre-commit hook to add one.
-# Generated hook dispatcher. repo-scaffold was the skill's name before 1.14.0;
-# a parent's tooling/parent-quality/hooks.py from then looks for that line.
+# agent-kit's kit and quality phases use these exact bytes, and an upgrade rewrites them: never edit this file or a
+# pre-commit hook. The repository's own gates live in .githooks/gates.d/ (see the end), which no upgrade touches.
+# Generated hook dispatcher. repo-scaffold was the skill's name before 1.14.0; a parent's hooks.py from then looks for that.
 # Phase comes from git's argument: prepare-commit-msg receives the message-file path, pre-commit nothing. --no-verify
 # skips pre-commit and commit-msg but NOT prepare-commit-msg: the bypass-proof gates run in both, whatever flag or export.
 set -uo pipefail
@@ -11,28 +9,15 @@ set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel)
 export AGENT_KIT_NO_WRITE=1
 
-# A version-manager shim (pyenv, asdf) adds ~0.1 s to every python3 start, a dozen a run. Resolve it in the repository,
-# cache it in the git dir keyed on what picks one (an active virtualenv, .python-version, PYENV_VERSION; a cached path
-# that is gone resolves again), and put a one-line wrapper first on PATH for this run only (never a symlink: a
-# virtualenv's interpreter must keep its own path).
+# The interpreter behind a version manager's launcher, first on PATH for this run only (real-python.sh, which check.sh
+# and init share). Without that file, or when it finds none, every gate runs on the `python3` of PATH.
 PYBIN=
-pykey="${VIRTUAL_ENV:-}|${PYENV_VERSION:-}|$(cat "$ROOT/.python-version" 2>/dev/null)"
-pycache="$(git rev-parse --git-common-dir 2>/dev/null)/agent-kit/python"
-case "$pycache" in /*) ;; *) pycache="$ROOT/$pycache" ;; esac
-py=
-if [ -f "$pycache" ] && [ "$(sed -n 1p "$pycache")" = "$pykey" ]; then
-  py=$(sed -n 2p "$pycache")
-fi
-if [ -z "$py" ] || [ ! -x "$py" ]; then
-  py=$(cd "$ROOT" && python3 -c 'import sys; print(sys.executable)' 2>/dev/null) || py=
-  if [ -n "$py" ] && mkdir -p "${pycache%/*}" 2>/dev/null; then
-    printf '%s\n%s\n' "$pykey" "$py" > "$pycache.$$" 2>/dev/null && mv -f "$pycache.$$" "$pycache" 2>/dev/null
-  fi
-fi
-if [ -n "$py" ] && [ -x "$py" ] && PYBIN=$(mktemp -d "${TMPDIR:-/tmp}/agent-kit-py.XXXXXX" 2>/dev/null); then
-  printf '#!/bin/sh\nexec "%s" "$@"\n' "$py" > "$PYBIN/python3" && chmod +x "$PYBIN/python3" &&
-    PATH="$PYBIN:$PATH" && export PATH
-  trap 'rm -rf "$PYBIN"' EXIT
+GATE_LOG=  # the running gate's output file (capture)
+trap '[ -z "$PYBIN" ] || rm -rf "$PYBIN"; [ -z "$GATE_LOG" ] || rm -f "$GATE_LOG"' EXIT
+trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP  # bash 5 may end on a signal without the EXIT trap
+if [ -f "$ROOT/tooling/agent-kit/real-python.sh" ] && . "$ROOT/tooling/agent-kit/real-python.sh" &&
+   declare -F real_python >/dev/null; then
+  real_python "$ROOT"
 fi
 
 # A shell export must not be able to weaken a commit.
@@ -50,21 +35,25 @@ REFUSED=()  # printed last, so a piped `| tail` still shows the reasons
 FIXES=()  # FIXES[i]: the way forward a gate printed under REFUSED[i]'s reason, when it printed one
 # Select closing hints from the failed gates' output; SIZED: a size refusal in any words, or a missing AGENTS.md.
 SIZED='[Ss]ize-hard|[Hh]ard maximum|at split review|size-split|\[ratchet\]|size-baseline|(has|is) [0-9]+ (lines|bytes).*max |exceeds [0-9,]+ (lines|bytes|words)|[0-9] (lines|bytes|words) > ?[0-9]|forgotten AGENTS\.md: |no AGENTS\.md command row'
+PRIVATE="(pass(word|wd|phrase)?|pwd|secret|token|key|credentials?|authorization)[\"']?[[:space:]]*[=:]|bearer |[^[:space:]:]:[^[:space:]@]+@"
 NEEDS_EVIDENCE=0 REPAIRABLE=0 OVERSIZE= OWN_HINTS=
 first_reason() {
-  # The cause, never a banner a gate prints first (G200): its first `fail:` or `REFUSED` line, wherever it sits (indented,
-  # after a tool's name); else its first error line (`FAIL`, `ERROR`, `error:`, `fatal:`, `quality:`, a violation or
-  # `[rule-id] `, a missing file or command); else its last line that is not a section or `ok:`/`note:`/`hint:` line.
-  local line noise='^[[:space:]]*(==|ok:|note:|hint:|$)'
+  # The cause, never a banner (G200): the gate's first `fail:` or `REFUSED` line, wherever it sits; else its first error
+  # line; else its last line that is no noise, or, when that only says what to do (G1117), the finding above it if any.
+  local line found noise='^[[:space:]]*(==|ok:|note:|hint:|$)' ask='^[[:space:]]*(([A-Za-z_.-]*[_.-])?action[=:]|LLM agent:)' last=
   line=$(grep -m1 -E '^[[:space:]]*([^[:space:]]+: )?(fail:|REFUSED )' "$1" 2>/dev/null) ||
     line=$(grep -m1 -E '^[[:space:]]*([^[:space:]]+: )?(FAIL|ERROR|[Ee]rror:|fatal:|quality:|[Vv]iolation|\[[A-Za-z0-9_.:/-]+\] )|No such file or directory|command not found' "$1" 2>/dev/null) ||
-    line=$(grep -v -E "$noise" "$1" 2>/dev/null | tail -n 1) || line=
+    { line=$(grep -v -E "$noise" "$1" 2>/dev/null | tail -n 1) && last=$line; } || line=
+  if [[ "$last" =~ $ask ]]; then
+    found=$(grep -viE "$noise|$ask|(^|[^0-9])0 (error|fail|violation|finding)|pass(ed|es)?([^a-z]|\$)|^[a-z_ .-]+[=:] *(fail(ed)?|errors?|[0-9]+)\$" "$1")
+    found=$(awk '!/:\/\// && $0 ~ "/[^[:space:]:]*:[0-9]+([:[:space:]]|$)|[.][A-Za-z][^[:space:]:]*:[0-9]+:" { print; hit = 1; exit } END { exit !hit }' <<<"$found" || grep -iE 'fail|error|violat|exceed|missing|forbid|not allowed' <<<"$found" | tail -n 1)
+    [ -z "$found" ] || grep -qiE "$PRIVATE" <<<"$found" || line=$found
+  fi
   line=$(printf '%s' "$line" | sed -E 's/^[[:space:]]+//; s/^fail: //; s/^REFUSED //')
   printf '%s' "${line:-no reason line printed; read the output above}" | cut -c1-200
 }
 fix_line() {
-  # The way forward a gate printed on the line under its reason ($2, as first_reason gave it): an arrow (`→`, `->`) or a
-  # `fix:` line. A skill feedback report carries it beside the reason (#427, #428); the reason alone keys the count.
+  # The arrow (`→`, `->`) or `fix:` line under the reason $2: a feedback report carries it too (#427); the reason keys the count.
   local n
   n=$(grep -n -m1 -F -- "$2" "$1" 2>/dev/null | cut -d: -f1); [ -n "$n" ] || return 0
   sed -n "$((n + 1))p" "$1" | grep -m1 -E '^[[:space:]]*(→|->|fix:)' | sed -E 's/^[[:space:]]+//' | cut -c1-300
@@ -79,9 +68,8 @@ own_hints() {
         LC_ALL=C sed -E $'s/\xc2+[\x80-\x9f]+//g' | cut -c1-300 ;; esac
     done
 }
-# A gate's stdout and stderr are its log file itself, never a pipe: a signal fails a write blocked on a full pipe ("echo:
-# write error: Interrupted system call") and with it the gate. The log is printed when the gate ends, by cat, whose
-# status never counts. Without a temporary file the gate writes straight to this hook's own output.
+# A gate's stdout and stderr are its log file itself, never a pipe: a signal fails a write blocked on a full pipe, and with
+# it the gate (G151). The log is printed when the gate ends; without a temporary file the gate writes to this hook's output.
 note_gate() {
   local label=$1 ms=$2 status=$3 reason=${4:-} off=pass code=other fs
   [ "$status" -eq 0 ] || off=refuse
@@ -97,6 +85,7 @@ capture() {
   local label=$1 log status reason= t0 t1; shift
   t0=$(python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || echo 0)
   log=$(mktemp "${TMPDIR:-/tmp}/commit-gate.XXXXXX" 2>/dev/null) || log=/dev/null
+  [ "$log" = /dev/null ] || GATE_LOG=$log
   if [ "$log" = /dev/null ]; then "$@" 2>&1; status=$?
   else "$@" >"$log" 2>&1; status=$?; cat "$log" 2>/dev/null || true; fi
   if [ "$status" -ne 0 ]; then

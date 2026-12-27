@@ -3,11 +3,9 @@
 A request is `{"text": the words as given, "by": "person" | "agent"}`. PERSON: typed as a slash command, so the text is
 the person's own words and a change may rest on it alone, citing `{"request": true}`. AGENT: passed on by the model through
 the `kit` tool; it sets the job's topic and gives no authority, so a change still cites a real event or commit. The Host
-says which (dsh/host/router.js); anything but `person` counts as the agent.
+says which (dsh/host/router.js); anything but `person` counts as the agent. It may be of any length (G1118).
 """
 import re
-
-MOST = 2000
 
 
 def problem(kit, request):
@@ -15,9 +13,6 @@ def problem(kit, request):
     text = request.get('text') if isinstance(request, dict) else None
     if not isinstance(text, str) or not text.strip():
         return 'The request is empty. Nothing was started.'
-    if len(text) > MOST:
-        return (f'The request is {len(text)} characters long; at most {MOST} are read, and none are cut off for you. '
-                'Shorten it, or put the detail in a file of the repository and name the file. Nothing was started.')
     if re.search('[\x00\ud800-\udfff]', text):
         return 'The request holds characters that are no text. Nothing was started.'
     shapes = kit.load('feedback_check').SHAPES

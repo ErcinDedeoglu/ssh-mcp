@@ -262,6 +262,8 @@ def apply_event(d, event):
         return {'status': 'failed'}
     if s['result_file'] and outcome == 'completed' and s['status'] == 'running':
         verify_artifact(s, event.get('artifact'))
+    if outcome == 'error' and event.get('code'):
+        outcome = kit.load('dsh_readers').ended(event['code'])
     return record.final(d, sid, child, outcome, event)
 
 def main():

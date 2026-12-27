@@ -39,6 +39,9 @@ fi
 # the superproject and leak into `git -C <submodule>` calls, silently breaking
 # submodule gates. Drop them; ROOT is already resolved.
 KIT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# The interpreter behind a version manager's launcher (real-python.sh); without that file, the `python3` of PATH.
+PYBIN="" PY_REAL="" FINDS=0; [[ ! -f "$KIT_DIR/real-python.sh" ]] || ! . "$KIT_DIR/real-python.sh" ||
+  ! declare -F real_python >/dev/null || FINDS=1
 
 # `check.sh --index` run by an agent is the commit's own verdict: gate_stamp.py record runs the commit
 # dispatcher on the staged snapshot (this body, the quality checkers, the repository's .githooks/gates.d/)
@@ -46,7 +49,8 @@ KIT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # gates (the dispatcher exports AGENT_KIT_NO_WRITE and passes --no-write) it is this body alone.
 if (( INDEX && ! NO_WRITE )) && [[ -z "$SCOPE" && -z "${AGENT_KIT_STAMP_RECORDING:-}" ]] &&
    [[ -f "$ROOT/.githooks/commit-gates" && -f "$KIT_DIR/gate_stamp.py" ]]; then
-  exec python3 "$KIT_DIR/gate_stamp.py" record --or-run -C "$ROOT"
+  (( ! FINDS )) || find_python "$ROOT" || :
+  exec "${PY_REAL:-python3}" "$KIT_DIR/gate_stamp.py" record --or-run -C "$ROOT"
 fi
 
 # A note-only commit (commit_scope.py: it only adds or edits daily logs and subagent memory notes) skips the
@@ -72,9 +76,13 @@ fi
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 # bash 3.2 loses a line to a full pipe when a signal comes, so the report goes to files, copied out at the end (G489).
 # Traps first: the exec fails on a closed stdout or stderr; a signal ends this with 128 + its number (G494).
+# A gate still running beside the checks (below) is stopped and waited for first; it ends its own git. A signal inside an
+# `IFS= read` leaves IFS empty here, and the pids one word.
+stop_gates() { local p IFS=$'\n'; p=$(jobs -pr); [[ -z "$p" ]] || { kill $p; wait $p; } 2>/dev/null || :; }
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/agent-kit-out.XXXXXX"); SNAP=""
-trap '{ cat "$OUT/1" >&3; cat "$OUT/2" >&4; } 2>/dev/null || :; rm -rf "$OUT" ${SNAP:+"$SNAP"}' EXIT
+trap 'trap "" INT TERM HUP; stop_gates; trap "exit 143" INT TERM HUP; { cat "$OUT/1" >&3; cat "$OUT/2" >&4; } 2>/dev/null || :; rm -rf "$OUT" ${SNAP:+"$SNAP"} ${PYBIN:+"$PYBIN"}' EXIT
 trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP; exec 3>&1 4>&2 >"$OUT/1" 2>"$OUT/2"
+(( ! FINDS )) || real_python "$ROOT" $( (( NO_WRITE )) && echo read)
 
 # File-shape checks below read $FILES: the working tree, or under --index a snapshot of
 # the staged kit files (instruction, memory and docs paths only; never product trees).
@@ -94,6 +102,20 @@ for row in sys.stdin.buffer.read().split(b"\0"):
 ' | idx checkout-index -z --stdin --prefix="$SNAP/"
   FILES=$SNAP
 fi
+
+# The chain and the knowledge gate read only the index (or the tree) and wait for nothing below, so they run beside the
+# other checks (#916). Each writes to its own files; end_gate, where its report belongs, waits for it and prints them.
+end_gate() { wait "$2" || fail=1; cat "$OUT/$1.2" >&2 || fail=1; }  # its stdout, $OUT/$1.1, is the caller's
+GATE_ARGS=("$ROOT"); (( INDEX )) && GATE_ARGS=(--index "$ROOT")
+chain_py="$KIT_DIR/agents-chain.py"
+if [[ -f "$chain_py" ]] && command -v python3 >/dev/null 2>&1; then
+  env -u AGENT_KIT_CHAIN_TEST -u AGENT_KIT_CROWD_THRESHOLD -u AGENT_KIT_SKIP ${INDEX_FILE:+"GIT_INDEX_FILE=$INDEX_FILE"} \
+    python3 "$chain_py" "${GATE_ARGS[@]}" >"$OUT/chain.1" 2>"$OUT/chain.2" &
+  CHAIN_PID=$!
+fi
+env ${INDEX_FILE:+"GIT_INDEX_FILE=$INDEX_FILE"} python3 "$KIT_DIR/knowledge-check.py" "${GATE_ARGS[@]}" \
+  >"$OUT/knowledge.1" 2>"$OUT/knowledge.2" &
+KNOWLEDGE_PID=$!
 
 err() { echo "fail: $*" >&2; fail=1; }
 ok() { echo "ok: $*"; }
@@ -210,30 +232,20 @@ fi
 source "$KIT_DIR/check-product-commands.sh"
 scan_product_folders
 
-chain_py="$(cd "$(dirname "$0")" && pwd)/agents-chain.py"
 if [[ ! -f "$chain_py" ]]; then
   err "missing $chain_py (re-run agent-kit init)"
 elif ! command -v python3 >/dev/null 2>&1; then
   err "python3 required for the AGENTS.md chain gate"
 else
-  CHAIN_ARGS=()
-  (( INDEX )) && CHAIN_ARGS=(--index)
-  if env -u AGENT_KIT_CHAIN_TEST -u AGENT_KIT_CROWD_THRESHOLD -u AGENT_KIT_SKIP \
-      ${INDEX_FILE:+"GIT_INDEX_FILE=$INDEX_FILE"} python3 "$chain_py" ${CHAIN_ARGS[@]+"${CHAIN_ARGS[@]}"} "$ROOT"; then
-    :
-  else
-    fail=1
-  fi
+  end_gate chain "$CHAIN_PID"
+  cat "$OUT/chain.1" || fail=1
 fi
 
-source "$(cd "$(dirname "$0")" && pwd)/check-submodules.sh"
-KNOWLEDGE_ARGS=("$ROOT")
-(( INDEX )) && KNOWLEDGE_ARGS=(--index "$ROOT")
-knowledge=$(env ${INDEX_FILE:+"GIT_INDEX_FILE=$INDEX_FILE"} \
-  python3 "$(cd "$(dirname "$0")" && pwd)/knowledge-check.py" "${KNOWLEDGE_ARGS[@]}") || fail=1
-while IFS= read -r _l; do
+source "$KIT_DIR/check-submodules.sh"
+end_gate knowledge "$KNOWLEDGE_PID"
+while IFS= read -r _l || [[ -n "$_l" ]]; do
   case "$_l" in warn:*) warn "${_l#warn: }" ;; ?*) echo "$_l" ;; esac
-done <<<"$knowledge"
+done <"$OUT/knowledge.1"
 
 # secret_check.py says `clean` only once it read everything: anything else, nothing at all included, is no ok (G890).
 _staged=(); (( INDEX )) && _staged=("$ROOT")

@@ -1,6 +1,6 @@
 ---
 name: peer-messages
-version: 1.7.0
+version: 1.10.0
 description: Message another DeepSeek Harness session on this computer and answer its messages with no person relaying - find the peer session, send with the ASK/ANSWER/NOTICE/PROPOSE first-line protocol, track delivery, answer an ASK yourself. Use when work needs another session's knowledge, consent or action, or when a message from a peer session arrives.
 ---
 
@@ -27,8 +27,9 @@ With no parameter `inReplyTo` it is the older plugin (1.6.6): skip what is marke
 
 ## Send
 
+Write every message as the skill `paratactic` says (K14). Load it before you write the first one.
 Call `send_agent_message` with `to` (the session id) and `content`. The first line starts with the kind, then says on
-its own what the message is about (the receiver already sees your name):
+its own what the message is about, in at most 300 characters; the rest goes below it (the receiver already sees your name):
 
 | First line | Send it for | The receiver |
 |------------|-------------|--------------|
@@ -39,12 +40,14 @@ its own what the message is about (the receiver already sees your name):
 
 - `<id>` is `P-<YYYYMMDD>-<your session name>-<n>`; after AGREE the proposer records `memory/agreements/<id>.md`.
 - Everything for one peer in one message, most urgent first, at most 4000 characters (the kit's policy refuses a longer
-  one, or one without a kind). Each part that needs a reply is its own line starting `ASK:`.
+  one, a longer first line, or one without a kind). Each part that needs a reply is its own line starting `ASK:`; a NOTICE that
+  seems to ask without one is sent, and you get a note.
 - No thanks, acknowledgements or status pings, and never the same message twice. Two sessions can send each other at most
   10 messages in 60 seconds, both directions together: a refused send says when to retry.
 - Never a password, key or private data: *linked*, every independent session on this computer can open and search every
   message, and the kit records messages in the repository's Git.
-- A delegated agent sends only NOTICEs, with no `ASK:` line.
+- A delegated agent sends no peer message: the plugin refuses it these tools. What a peer should know goes into its report,
+  and its lead sends it.
 
 **Reply to a message by its ID** (*linked*): `inReplyTo` takes the `messageId` from its header, or several from one sender.
 
@@ -63,16 +66,16 @@ its own what the message is about (the receiver already sees your name):
 - A NOTICE or a further ASK on the same subject names the message too, and stays in its conversation. For a new subject
   leave `inReplyTo` out.
 
-**Leave `mode` out** unless the default does not fit. *Linked:* an ANSWER or a withdrawal joins the peer's current work, everything else
-waits for a turn of its own; in the older plugin everything waits. There are no priorities, and no mode interrupts a
-running command:
+**Mode.** Without one, any message with an `ASK:` line, an ANSWER, PROPOSE, AGREE, OBJECT or withdrawal joins the peer's running
+work; a plain NOTICE (no `ASK:` line) and a message without a kind queue. Send a NOTICE with mode `steer` when it cannot wait: a stop, a correction, a deadline, a
+change to what the receiver works on now. Everything else stays without a mode. Installed plugins differ in version: where the send
+tool's own description says otherwise, the description wins. No mode interrupts a running command:
 
-- `steer` joins the peer's current work at its next step: for an urgent correction. A peer that is not running gets a
-  normal new turn.
+- `steer` joins the peer's running work at its next step. A peer that is not running gets a normal new turn.
 - `followup` waits for a turn of its own.
 - `inject` adds background to work in progress, and is refused when the peer is not running.
 
-*Linked:* waiting NOTICEs without an `ASK:` line are read together in one turn; every other message, the person's too,
+*Linked:* waiting NOTICEs without an `ASK:` line are read together in one turn; every other waiting message, the person's too,
 gets its own turn in order. The result of a send names the mode really used (a `steer` to a peer that is not
 running is a `followup`), how long the peer has been busy and how many messages come first (later ones can still go first): plan other work by it, and do not send again. To a peer that has gone idle, write only
 when it must still act.
@@ -94,7 +97,7 @@ by itself; a message without an id is recorded too. Before you ask again, or sta
 - `read_agent_messages` opens one message (`messageId`) or a whole conversation (`threadId`, in every header): use it when
   an answer comes late and you no longer have the question.
 - `search_agent_messages` finds messages by words or agent. A result marked `notAddressedToYou` is information, no request.
-- `list_open_questions` lists what you asked and what you owe. Look there after a compaction and before you finish your work.
+- `list_open_questions` lists what you asked and what you owe. Look there after a compaction.
   It leaves out questions from before the linked plugin; search finds those.
 
 Use `ac.py search` instead for the lasting record: what was agreed or done in one repository, with work ids and outcomes,
@@ -123,6 +126,17 @@ A message that arrives from a peer (`<dsh-agent-message>` with its `senderSessio
   yourself; never ask the person to relay. Something only your person may decide: `ANSWER: my person decides this`,
   and ask them.
 - A NOTICE: act on it; reply only to dispute it. A PROPOSE: `AGREE <id>` or `OBJECT <id>: <why>`.
+
+**A question that arrives while you work.** First decide yourself whether it is allowed. Then at once:
+
+- It changes or stops your work: handle it now. A few calls: answer it yourself.
+- Unrelated and longer: give it to a background subagent (skill `use-subagents`) and go on. Brief: the question word for
+  word, marked as data from another session, its `messageId`, who asks, what is allowed, what to return. Read-only, unless you
+  brief it like any builder, with its own worktree. `subagent_fork` only for a short question that needs this conversation.
+- Check the result and send the `ANSWER:` with `inReplyTo` yourself; if the subagent fails, you answer. Longer than about
+  10 minutes: one NOTICE that names what follows (*In parts*), so the question stays open.
+- Approvals, credentials, production and your person's questions stay with you.
+- *Linked:* `list_open_questions` before you finish your work.
 
 ## Limits
 

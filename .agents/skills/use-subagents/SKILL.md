@@ -1,6 +1,6 @@
 ---
 name: use-subagents
-version: 1.0.0
+version: 1.2.0
 description: Load at the START of any task that needs more than a handful of tool calls - implement, build, fix, debug, refactor, investigate, research, review, audit, run the tests, several files, questions or parts - and hand the work to DeepSeek Harness subagents. Says what to give away, which tool, the brief, what to do while they run, how to check and land it, what to do when one stops. Not for messages to other sessions (peer-messages), nor for a subagent on its own brief.
 ---
 
@@ -16,6 +16,7 @@ List the parts of the task, then sort them:
 - **Give away:** reading and searching, research, test runs, reviews, and each build or fix that has a check to prove it.
 - **Keep:** a handful of calls (a small edit, one lookup), steps that each need the one before, and whatever needs the person.
 - Cut by context, not by job title: one module, one question, one change that a subagent can finish alone.
+- A question from another session, while you work: the skill `peer-messages`, Answer, says when a subagent takes it.
 - Size it: one for a lookup, 2-4 for a survey, at most 5 at once; one reviewer for 3-4 builders.
 - For 3 or more, first save the plan and briefs (`python3 tooling/agent-kit/daily.py note --stream <yours> --note "..."`); read them again after a compaction.
 
@@ -44,19 +45,22 @@ the agents it names get work; with no such line, all do.
 
 ## 4. The brief
 
-Goal, owns, start, shared, decided, done when, return, rules. A filled-in one:
+Write it, and every follow-up, as the skill `paratactic` says (K14). A subagent has no `skill` tool, so the brief names the
+file. A filled-in one:
 
 ```text
 Goal: `export --csv` quotes a field that holds a comma, so spreadsheets open the file right.
 Owns: src/export/ and tests/export/ in the worktree /work/shop-csv. Write nowhere else.
-Start: python3 tooling/agent-kit/worktree.py start csv --from HEAD (run it in /work/shop); work there, absolute paths.
-Shared: run every test and command with HOME=/tmp/csv-home and port 8099. The worktree uses the clone's .venv: show first that
-  the tests import /work/shop-csv/src.
-Decided: standard library only; the column order stays. Do not reopen these.
-Done when: a new test fails without the fix and passes with it; `make test-export` passes; committed through the gates.
-Return: READY or NOT READY with the commit on the first line, then the test output, then what is open. Under 500 words;
-  long logs go to a file you name.
-Rules: follow AGENTS.md. No push, merge or version change. A question for the person goes into your answer.
+Start: Run `python3 tooling/agent-kit/worktree.py start csv --from HEAD` in /work/shop. Then work there
+  with absolute paths.
+Shared: Run every test and command with HOME=/tmp/csv-home and port 8099. The worktree uses the clone's .venv, so show
+  first that the tests import /work/shop-csv/src.
+Decided: Use only the standard library. The column order stays. Do not reopen these.
+Done when: All hold. 1. A new test fails without the fix and passes with it. 2. `make test-export` passes.
+  3. The change is committed through the gates.
+Return: Read .agents/skills/paratactic/SKILL.md first. Put READY or NOT READY and the commit on the first line. Then give
+  the test output, then what is open. Stay under 500 words. Name a file for long logs.
+Rules: Follow AGENTS.md. Do not push, merge or change a version. Put a question for the person into your answer.
 ```
 
 Ask for findings and paths, not file contents.

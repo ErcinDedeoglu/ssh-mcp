@@ -5,8 +5,8 @@
   peers.py contract       print the peer contract (tooling/agent-kit/peer-guide.md)
   peers.py list           says where the list is: DSH lists live sessions itself (/kit peers, list_peer_agents)
 
-The DSH bundle's policy refuses a send_agent_message that breaks the contract (peer_contract.problems), and lets a
-delegated agent send only a NOTICE without ASK: lines. A background job's own work messages no one
+The DSH bundle's policy refuses a send_agent_message that breaks the contract (peer_contract.problems), and any
+that a delegated agent sends: its lead sends what its report names. A background job's own work messages no one
 (peer_sessions.headless_here): its supervisor tells the peers.
 Off: `git config agent-kit.peers off` in a clone, or AGENT_KIT_PEERS=off. Exit 0 ok, 1 check failed, 2 usage.
 """

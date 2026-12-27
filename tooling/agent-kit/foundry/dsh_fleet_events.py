@@ -26,6 +26,17 @@ fleet, report, telemetry_facts, _send, _attach, _git, _steps, kit_version, harne
     fleet_mod._blocks)
 
 
+WHAT = 20000  # what the feedback service takes of a report's `what` (feedback-contract-v1.json)
+
+
+def fitted(text, room):
+    """TEXT, or as much of it as ROOM characters hold, saying that it was shortened here (G1118)."""
+    if len(text) <= room:
+        return text
+    room = max(0, room - 120)
+    return f"{text[:room]}\n[shortened for this report: the first {room} characters of the request's {len(text)}; the job's own record has it whole]"
+
+
 def report_run(root, row):
     job = row['job']
     comp = row.get('comparison') or {}
@@ -53,7 +64,9 @@ def report_run(root, row):
     asked = row.get('request')  # sent like any text of a report; one that holds a secret started no job (dsh_request)
     if asked:
         facts['request_by'] = asked['by']
-    what = (f"Asked ({asked['by']}): {asked['text']}\n\n" if asked else '') + '; '.join(f"{s['stage']}: {s['verdict']}" + (f" ({s['reason']})" if s['reason'] else '') for s in stages)
+    what = '; '.join(f"{s['stage']}: {s['verdict']}" + (f" ({s['reason']})" if s['reason'] else '') for s in stages)
+    if asked:
+        what = f"Asked ({asked['by']}): {fitted(asked['text'], WHAT - len(what) - 40)}\n\n{what}"
     _send(root, f'fleet:run:{job}', 'run', f'run: job {job[:8]} ended {outcome}', facts, what=what, category='run')
 
 

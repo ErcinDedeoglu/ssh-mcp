@@ -7,6 +7,7 @@ import argparse
 import datetime
 import posixpath
 import re
+import signal
 import sys
 
 sys.dont_write_bytecode = True
@@ -119,4 +120,5 @@ def main():
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # check.sh stops it: the git it waits for ends too
     sys.exit(main())
