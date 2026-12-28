@@ -34,7 +34,21 @@ Deployment: unknown
 Owner: repository
 <!-- agent-kit:context:end -->
 
-- [branch: v1.0] [rev: 46d929d95a73] Added e2e cases for commands that end without reading stdin and for tar from stdin, after session-4477dc20 found a likely real case on neo (tar -xf -, as root, 2026-12-23). Reproduced over SSH on a throwaway server: 1.7.1 executed a line of the archived script; 46d929d unpacked the archive and executed nothing.
 - [branch: v1.0] [rev: 46d929d95a73] Memory: reviewed; unchanged.
 - [branch: v1.0] [rev: 46d929d95a73] Lessons: reviewed; no new lessons.
 - [branch: v1.0] [rev: 46d929d95a73] Decisions: reviewed; no new decisions.
+
+## Context 21798b32bddc
+
+<!-- agent-kit:context:begin -->
+Branch: v1.0
+Revision: 21798b32bddc84158a472b6407c249303bcaf75d
+Scope: checkout
+Verification: not-recorded
+Integration: unknown
+Target: unknown
+Integration-evidence: none
+Deployment: unknown
+Owner: repository
+<!-- agent-kit:context:end -->
+- [branch: v1.0] [rev: 21798b32bddc] Added e2e cases for commands that end without reading stdin and for tar from stdin, after session-4477dc20 found a likely real case (tar -xf - on one of the user's servers). Reproduced over SSH on a throwaway server: 1.7.1 executed a line of the archived script; 46d929d unpacked the archive and executed nothing.

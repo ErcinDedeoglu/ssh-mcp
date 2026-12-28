@@ -16,6 +16,8 @@ Index only. Keep ≤200 lines / 25 KB. Details live in linked files. Memory is a
 - Name: ssh-mcp
 - Stack: TypeScript, Node 22+, Vitest, bun
 - Constraints: one binary, zero runtime dependencies; files up to 200 lines ([NOTES.md](NOTES.md))
+- Open work, in order: [TODO.md](../docs/TODO.md), section "Next: 1.8.0"
+- This repository is public: never write the user's server names, addresses or incidents into it
 - Host key check: trust on first use, changed key refused ([SECURITY.md](../docs/SECURITY.md))
 
 ## Lessons

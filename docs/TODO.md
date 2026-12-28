@@ -1,5 +1,18 @@
 # TODO
 
+## Next: 1.8.0 (state on 2026-12-28, 1.7.2 is the latest release)
+
+- [x] **Exit code when a command ends the shell** - fixed in 209fbc6, not released. Goes out with 1.8.0.
+- [ ] **Unit tests on Windows** - do this first, because it may reveal bugs in what is released. `npm test` finds no files there and passes. Likely cause, not verified: `vitest --run tests/unit/**` relies on the shell to expand the glob. No unit test, the host key check included, has ever run on Windows.
+- [ ] **Unsafe `stdin` on Windows servers** - it is still typed into the terminal, where the shell can execute input the command leaves unread. Fixed for POSIX in 1.7.2 through `wrapCommandWithStdin()`; the PowerShell and cmd adapters lack it.
+- [ ] **Daily reinstall** - `resolveInstalledVersion()` in `src/cli/updater.ts` looks for `../../package.json`, which is wrong for the single-file bundle, so it returns `0.0.0`. `checkForUpdate()` then always sees an update and the CLI can reinstall itself once a day. Use `packagePath('package.json')`.
+- [ ] **Expected host key in the config** - optional field per server, so that the first connection is checked too and the key travels with `.ssh-mcp.json`. Today: put the key into `~/.ssh/known_hosts` before the first connection.
+- [ ] **Integration tests** - `tests/integration/` runs in no script or CI job, and "creates StdioServerTransport and connects" fails.
+- [ ] **`--json` exits 0 when the remote command failed** ([#7](https://github.com/ErcinDedeoglu/ssh-mcp/issues/7)) - ask the owner first: a change can break existing scripts.
+- [ ] **Recheck old issues** - [#1](https://github.com/ErcinDedeoglu/ssh-mcp/issues/1) (`check_job` joins lines) and [#3](https://github.com/ErcinDedeoglu/ssh-mcp/issues/3) (Windows prompts) were not tested against 1.7.2.
+
+After a release, tell the session that owns the shared skills folder to publish the guide that `ssh-mcp skill` prints.
+
 ## High Priority
 
 - [x] Local port forwarding (`forward_port`) - Access remote databases, internal APIs

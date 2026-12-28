@@ -38,3 +38,29 @@ Context: [daily evidence](daily/2026-12-23/agent-kit-setup.md), checkout v1.0 at
 - Why: MCP and background jobs have nobody to ask, so a prompt or a strict refusal on first use would break existing setups.
 - Alternatives: strict `known_hosts` only (blocks every new server), warning only (credentials already sent). Rejected.
 - Scope: v1.0 at 6ff40a0 plus this change. Authority: user, 2026-12-24, asked whether to build it as proposed: "yes".
+
+## 2026-12-24: Exempt the generated dist/ from the size rule
+
+- Choice: `.qualityignore` lists `dist/`. Branches never contain it; release tags do, so that installs from GitHub need no build.
+- Authority: user, 2026-12-24: "Yes, exempt dist/". Evidence: [release log](daily/2026-12-24/release.md).
+
+## 2026-12-24: Forward the SSH agent only when a command asks
+
+- Choice: `agentForward: false` on the connection; the shell requests forwarding for `--agent-forward`.
+- Why: every shell exposed the local agent to the server, against the README. Released in 1.7.1.
+- Consequence: commands that relied on the agent without asking, such as git over SSH, need the flag.
+- Authority: user, 2026-12-24, asked whether to release it: "go".
+
+## 2026-12-25: Carry POSIX stdin inside the command
+
+- Choice: stdin travels as a base64 heredoc piped into a subshell. Released in 1.7.2.
+- Why: typed into the terminal, input that a command left unread was executed by the remote shell.
+- Alternative: a separate exec channel without a terminal. Not chosen, because the command would lose the session's folder and variables.
+- Consequence: `cd` and `export` do not last with stdin; the server needs `base64`; Windows servers are not fixed.
+- Authority: user, 2026-12-25: "Release 1.7.2 now". Evidence: [stdin log](daily/2026-12-25/safe-stdin.md).
+
+## 2026-12-26: Report a shell that ends by its SSH exit status
+
+- Choice: a shell exit is a result with its exit code; only a lost connection or a killed shell is an error.
+- Alternative: a subshell for every command. Rejected, because `cd` and `export` must last in MCP mode.
+- Integration: on v1.0 at 209fbc6, not released. Evidence: [shell exit log](daily/2026-12-26/shell-exit.md).

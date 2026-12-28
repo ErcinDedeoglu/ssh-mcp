@@ -18,6 +18,9 @@ Link canonical source contracts and mapped submodule notes; do not copy them.
 Context: [daily evidence](daily/2026-12-23/agent-kit-setup.md), checkout v1.0 at e6792cb.
 
 - Host keys are checked only for sessions made by `createSession()`; a bare `SessionKeeper` (most tests) accepts any key.
+- Until 1.7.1, `agentForward` on the connection made ssh2 forward the agent into every shell; it belongs on the shell only.
+- `ssh-mcp update` prints "0.0.0 -> x", because the bundle does not find its own version (`src/cli/updater.ts`).
+- ssh2 1.17 now and then generates an ed25519 key it cannot read back (74 of 20000); only test fixtures generate keys.
 - CI on Windows runs no unit tests: `npm test` there prints "No test files found" and exits 0 (run of 6ff40a0). `tests/integration/` runs in no script or CI job and has one failing test.
 - `maxConnections` and `reuseConnections` are validated but never read.
 - `tests/unit/cli/main-nudge.test.ts` runs `dist/index.js`, so unit tests fail on a checkout that was never built.
