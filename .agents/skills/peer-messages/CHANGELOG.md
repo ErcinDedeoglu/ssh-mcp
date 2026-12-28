@@ -22,3 +22,7 @@ Every version of this skill, newest last. agent-kit ships it; a Foundry change i
 - 1.9.0: the first line holds at most 300 characters (a longer one is refused); a sent NOTICE that seems to ask for something
   without an `ASK:` line gets its sender a note.
 - 1.10.0: every message is written as the skill `paratactic` says.
+- 1.11.0: send by name where supported, choose the machine, check for duplicate titles and track delivery by message id.
+  Filter older searches by status. Distinguish queued sends from remote acceptance. Require direct production instructions.
+- 1.12.0 (agent-kit 3.18.19): use `peer_files` when available. Keep the original reference when opening a hit and check
+  search coverage before reporting no matches. Messaging still works without file access.

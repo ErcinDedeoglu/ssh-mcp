@@ -201,7 +201,10 @@ REPEAT, ROUTINE_REPEAT, WINDOW = 3, 10, 24 * 3600
 # words or a host checker's `[size-review]`/`[cohesion-review]` tag; the chain gate's AGENTS.md it names, G388)
 # reports from the 10th in a day: past one forgotten step, where a kit tool may be making it come back (#252). A hard
 # maximum is no routine request.
-ROUTINE = re.compile(r"^knowledge: .*(update today's daily evidence|review <path> in today's evidence)"
+# normalize_reason treats the slash in "at/above split-review" as a path separator.
+ROUTINE = re.compile(r"^knowledge: .*(update today's daily evidence|review <path> in today's evidence"
+                     r"|today's daily log is written but not staged: git add )"
+                     r"|^quality: .+ — <path> split-review\b"
                      r"|^quality: <path> — (at split review|cohesion review is stale)"
                      r"|\[(size|cohesion)-review\]|cohesion review"
                      r"|^(forgotten <path>:|broken (down|up|chain):|<path> chain broken —"

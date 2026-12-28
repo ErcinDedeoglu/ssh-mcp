@@ -3,8 +3,10 @@
 
 repair: for daily logs this commit changes (--staged: the index, else changed and untracked
 files), splits context blocks fused by a union merge, retags the bullets this checkout
-added with the current checkout and moves them under a current context block; code inside
-fences and a document kept beside the logs stay as written (G997). It never
+added with the current checkout and moves them under a current context block. Bullets
+under another child pin stay there and use that block's parent tag, even when repair
+fixes indentation, a marker or a stale tag (G1157). Code inside fences and a document
+kept beside the logs stay as written (G997). It never
 writes review declarations and never touches a log taken as is from a merged branch or a
 staged log with unstaged edits. Dry run unless --write; --stage also stages what it wrote
 (into GIT_INDEX_FILE when a hook set one). Exit 0 nothing to do or written, 1 repairs
@@ -17,6 +19,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 sys.dont_write_bytecode = True
 _KIT = importlib.util.spec_from_file_location("agent_kit_kit_import", Path(__file__).resolve().with_name("kit_import.py"))
@@ -48,6 +51,21 @@ def owner_of(path, bases):
     return None, None
 
 
+def pinned_tag(block, current, tag):
+    """A change of child is not a replay: normalize against the original parent."""
+    if not current.get("Child-revision"):
+        return None
+    if matches(block, current):
+        return tag
+    prior = fields(block)
+    if not prior.get("Child-revision") or prior["Child-revision"] == current["Child-revision"]:
+        return None
+    if not prior.get("Branch") or not prior.get("Revision"):
+        return None
+    # Same spelling as knowledge_context.entry_tag, but for the recorded checkout.
+    return f"[branch: {quote(prior['Branch'], safe='/._-')}] [rev: {prior['Revision'][:12]}]"
+
+
 def repair_text(path, text, before, theirs, ctx, tag):
     """(new_text, notes) for one daily log; new_text is None when nothing changes."""
     original = text
@@ -58,27 +76,37 @@ def repair_text(path, text, before, theirs, ctx, tag):
     for op, _, _, j1, j2 in difflib.SequenceMatcher(a=before.split("\n"), b=lines, autojunk=False).get_opcodes():
         if op in ("insert", "replace"):
             added.update(range(j1, j2))
-    added -= fenced(lines)
+    code = fenced(lines)
+    added -= code
     if theirs is not None:
         kept = set(theirs.split("\n"))
         added = {i for i in added if lines[i] not in kept}
     current = fields(BLOCK.search(ctx + "\n").group(1))
-    blocks = BLOCK.findall(text)
+    # Match the review gate: a fenced example cannot change the enclosing pin.
+    examples = code if current.get("Child-revision") else set()
+    prose = "\n".join(line for i, line in enumerate(lines) if i not in examples) if examples else text
+    blocks = BLOCK.findall(prose)
     last_is_current = bool(blocks) and matches(blocks[-1], current)
     has_current = any(matches(b, current) for b in blocks)
     out, moved, inside, seen = [], [], False, 0
+    pinned = None
     for i, line in enumerate(lines):
+        if i in examples:
+            out.append(line)
+            continue
         if line == BEGIN:
             inside = True
         elif line == END:
             inside, seen = False, seen + 1
+            pinned = pinned_tag(blocks[seen - 1], current, tag) if seen <= len(blocks) else None
         m = BULLET.match(line)
         if m and not inside and i in added:
             t = TAGGED.match(f"- {m.group(2)}")
-            fixed = f"- {tag} {t.group(3) if t else m.group(2)}"
-            in_place = last_is_current and seen == len(blocks)
+            target = pinned or tag
+            fixed = f"- {target} {t.group(3) if t else m.group(2)}"
+            in_place = pinned is not None or (last_is_current and seen == len(blocks))
             if fixed != line:
-                notes.append(f"line {i + 1}: {'indented ' if m.group(1) else ''}{'retagged' if t else 'untagged'} -> {tag}")
+                notes.append(f"line {i + 1}: {'indented ' if m.group(1) else ''}{'retagged' if t else 'untagged'} -> {target}")
             if not in_place:
                 notes.append(f"line {i + 1}: moved under the current context")
                 moved.append(fixed)

@@ -99,8 +99,8 @@ def fast_forward_clone(clone, branch):
         if not (clone / rel).exists():
             (clone / rel).write_bytes(body)
     if r.returncode:
-        say(f"the clone {clone} did not fast-forward to origin/{branch} (sync it when free): "
-            f"{(r.stdout + r.stderr).strip()[-300:]}")
+        say(f"publication succeeded, but local {branch} did not fast-forward to origin/{branch} "
+            f"(sync {clone} when free): {(r.stdout + r.stderr).strip()[-300:]}")
     return " ".join(last_lines(r).split())[:300] if r.returncode else None
 
 
@@ -276,6 +276,7 @@ def push(path, branch):
                 print(f"pushed {short} to origin/{branch}")
                 if peers_on(path) and not headless_here():  # a headless session messages no one
                     print(PEER_NOTE.format(commit=short, branch=branch))
+                sys.stdout.flush()  # before any local fast-forward warning on stderr
                 return 0
             kind = retry_kind(p)
         why = last_lines(p)

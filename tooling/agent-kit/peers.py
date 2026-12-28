@@ -21,8 +21,8 @@ if _KIT.name not in sys.modules:  # siblings load by path, under private names (
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
 
-LISTING = ("peers: DeepSeek Harness lists the live sessions on this repository: /kit peers in a session, or "
-           "list_peer_agents. Message one with send_agent_message under the peer contract (peers.py contract).")
+LISTING = ("peers: /kit peers lists live sessions on this checkout. Where supported, list_peer_agents({agent}) "
+           "lists running and idle peers by name and machine. See peers.py contract before using send_agent_message.")
 
 
 def main(argv):

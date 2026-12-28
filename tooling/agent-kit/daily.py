@@ -15,13 +15,13 @@ worktree), else the checkout's branch in kebab-case (`main` on a detached HEAD),
 note: appends a checkout-context block whenever the file's last block is not the current
 checkout's (HEAD moved, a merge brought another block in, a union merge fused two blocks),
 then one tagged top-level bullet per non-blank note line. --reviewed also appends the
-Memory/Lessons/Decisions review declarations once per revision: the caller's word that it
+Memory/Lessons/Decisions review declarations once per context (including the child pin): the caller's word that it
 reviewed the owner's MEMORY.md, LESSONS.md and DECISIONS.md. A record changed in the index
 or the working tree against HEAD (as the knowledge gate counts a change) is declared
 `<Record>: reviewed; updated.`, any other `unchanged` / `no new lessons` / `no new decisions`;
 with --stage only the index counts, and a record changed only in the working tree is named. A re-run at the same
-revision replaces that revision's declaration of a record it now declares otherwise (#409: `git add` the record, then
-note again), so a log never says both `updated` and `no new ...` of one record. Other existing content is never
+context replaces that context's declaration of a record it now declares otherwise (#409: `git add` the record, then
+note again), so a context never says both `updated` and `no new ...` of one record. Other existing content is never
 changed. --stage also stages the one log it wrote (`git add` of that file only, inside a
 git work tree), for a note the next commit takes; without it the index is never touched (worktree.py carry and
 anything else that must leave the shared clone's index alone write the plain way).
@@ -178,10 +178,12 @@ def note(args):
     def append(text, name):
         out = "" if text else f"# {args.date} — {name}\n"
         blocks = BLOCK.findall(text)
-        if not (blocks and matches(blocks[-1], current)):
+        same = blocks and matches(blocks[-1], current)
+        if not same:
             out += f"\n## Context {rev}\n\n{ctx}\n\n"
         lines = [f"- {tag} {n}" for n in notes]
-        lines += [f"- {tag} {r}" for r in declared if f"- {tag} {r}" not in text.splitlines()]
+        existing = text.rpartition(END)[2].splitlines() if same else []
+        lines += [f"- {tag} {r}" for r in declared if f"- {tag} {r}" not in existing]
         return out + "".join(line + "\n" for line in lines)
 
     path, name = part(root / base / "daily" / args.date, stream, append)

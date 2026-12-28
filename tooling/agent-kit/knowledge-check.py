@@ -82,7 +82,7 @@ def validate(tree):
                 errors.extend(validate_tags(tree, log))
         tagged = TAG_POLICY in tree.read(HUB) or TAG_POLICY in tree.before(HUB)
         def declared(marker):
-            return any(reviewed(tree, p, marker) for p in logs) if tagged else marker in text
+            return any(reviewed(tree, p, marker, module) for p in logs) if tagged else marker in text
         if bumped:
             # A new pin is new code: what MEMORY.md says about the child must be re-checked
             # and written for this version; a declaration alone does not cover it.

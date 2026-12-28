@@ -6,50 +6,48 @@ description: Load at the START of any task that needs more than a handful of too
 
 # Use subagents
 
-Every call of a long main session carries its whole context; a fresh subagent starts small. And while subagents work, the
-person can still talk to you. You are the lead: plan, decide, check, talk.
+You lead: plan, decide, check and stay available to the person.
 
 ## 1. Decide first
 
-List the parts of the task, then sort them:
+Before delegating, read `docs/ORCHESTRATION.md`. Check `tooling/agent-kit/upgrade.conf` if present.
+If workers are off, only `worker.<role>` agents qualify. Check for `workers=off`; with no such line, all do.
+Prefer the configured agent (e.g. `worker.scout`), then a matching repository agent, then a general subagent
+if allowed. For searches, brief it as a read-only Scout.
 
-- **Give away:** reading and searching, research, test runs, reviews, and each build or fix that has a check to prove it.
-- **Keep:** a handful of calls (a small edit, one lookup), steps that each need the one before, and whatever needs the person.
-- Cut by context, not by job title: one module, one question, one change that a subagent can finish alone.
-- A question from another session, while you work: the skill `peer-messages`, Answer, says when a subagent takes it.
-- Size it: one for a lookup, 2-4 for a survey, at most 5 at once; one reviewer for 3-4 builders.
-- For 3 or more, first save the plan and briefs (`python3 tooling/agent-kit/daily.py note --stream <yours> --note "..."`); read them again after a compaction.
-
-`docs/ORCHESTRATION.md` has the roles, what each returns, and this repository's own agents. Where it says workers are off, only
-the agents it names get work; with no such line, all do.
+- Delegate reading, research, tests, reviews and verifiable changes. Keep tiny tasks, dependent steps and personal decisions.
+- Split by context: one module, question or change per worker.
+- For a question from another session, see `peer-messages`, Answer.
+- One per lookup, 2-4 per survey, at most 5 at once; one reviewer per 3-4 builders.
+- For 3+ workers, save plans and briefs first (`python3 tooling/agent-kit/daily.py note --stream <yours> --note "..."`); reread after compaction.
 
 ## 2. Pick the tool
 
 | Tool | Use it for |
 |------|------------|
-| `subagent_user` | an agent of this repository (`.dsh/agents/`) that fits; `list_useragents` shows them. First choice |
-| `subagent` | everything else. It sees nothing of this conversation: the brief is all it knows |
-| `subagent_fork` | a short step that needs this conversation. It gets the completed turns, not the current one, and carries them all in every call |
+| `subagent_user` | repository agents (`.dsh/agents/`, `list_useragents`) |
+| `subagent` | general tasks; sees only the brief |
+| `subagent_fork` | short steps needing conversation history; carries every completed turn on every call |
 | `workflow` | only when the person asks for a workflow |
 
 ## 3. Start
 
-- Start independent ones together, in one message. Each call returns a name at once and the work runs in the background.
-- Give a short `name` (`fix-login`): lower-case letters, digits, hyphens, unique among yours.
-- The whole tree shares one capacity (8 unless changed). Just start them: a refusal says it is full. `list_agents` prints
-  every agent this session ever had, so call it only for a name you lost. How deep subagents may start their own is limited too.
-- A subagent starts in your working directory and sees your files change. So every writer gets its own worktree, and no two
-  write the same path.
-- A worktree separates only the repository's files. Whatever else its commands reach is shared and real: the home folder,
-  caches, sign-ins, databases, ports. The brief of anyone who runs something says what to use instead.
+- Start independent workers together, in one message. Calls return names immediately; workers run in background.
+- Give each a unique short `name`: lowercase letters, digits, hyphens.
+- The tree shares capacity (default 8) and has a depth limit. `list_agents` lists even past workers;
+  call it only for a name you lost.
+- Workers share your directory, so every writer gets its own worktree and disjoint paths.
+- A worktree separates only the repository's files. Specify substitutes for the home folder, caches, sign-ins, databases and ports.
 
 ## 4. The brief
 
-Write it, and every follow-up, as the skill `paratactic` says (K14). A subagent has no `skill` tool, so the brief names the
-file. A filled-in one:
+Write briefs and follow-ups as `paratactic` says (K14). A subagent has no `skill` tool, so name the file.
+Require exactly one verdict on the first line. Scout: FOUND, NOT FOUND or PARTIAL. Builder: READY or NOT READY.
+Reviewer: SHIP or NO-SHIP. If any required test failed or did not run, the builder must return NOT READY.
+Keep only the assigned role in this template:
 
 ```text
-Goal: `export --csv` quotes a field that holds a comma, so spreadsheets open the file right.
+Goal: `export --csv` quotes fields containing commas.
 Owns: src/export/ and tests/export/ in the worktree /work/shop-csv. Write nowhere else.
 Start: Run `python3 tooling/agent-kit/worktree.py start csv --from HEAD` in /work/shop. Then work there
   with absolute paths.
@@ -58,8 +56,10 @@ Shared: Run every test and command with HOME=/tmp/csv-home and port 8099. The wo
 Decided: Use only the standard library. The column order stays. Do not reopen these.
 Done when: All hold. 1. A new test fails without the fix and passes with it. 2. `make test-export` passes.
   3. The change is committed through the gates.
-Return: Read .agents/skills/paratactic/SKILL.md first. Put READY or NOT READY and the commit on the first line. Then give
-  the test output, then what is open. Stay under 500 words. Name a file for long logs.
+Return: Read .agents/skills/paratactic/SKILL.md first. Use only your verdict on the first line.
+  Builder: READY or NOT READY. If a required test fails or is skipped, return NOT READY.
+  Reviewer: SHIP or NO-SHIP. Scout: FOUND, NOT FOUND or PARTIAL.
+  Then give the commit, evidence, test results and gaps. Under 500 words. Link long logs.
 Rules: Follow AGENTS.md. Do not push, merge or change a version. Put a question for the person into your answer.
 ```
 
@@ -75,7 +75,7 @@ Ask for findings and paths, not file contents.
 
 ## 6. When one finishes
 
-1. Its answer is in the notice, or in the message it sent just before.
+1. Each round, track each worker's name, role, first-line verdict and next step. Read the notice or preceding message.
 2. Check the claim, not the text: look at the commit and the diff, run the test it names.
 3. A change with any risk gets a reviewer before it lands, in a fresh context. On NO-SHIP the builder fixes what was named and
    the same reviewer looks again; after two rounds decide yourself, or change the plan.

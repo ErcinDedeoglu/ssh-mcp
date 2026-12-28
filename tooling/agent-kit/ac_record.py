@@ -3,7 +3,7 @@
 EVENT, as the DeepSeek Harness bundle reads it from a session's log or a harness without the bundle gives it to ac.py:
   {type: sent, messageId, from, to, at, content}      an accepted send of a session here
   {type: received, messageId, from, to, at, content}  a message a session here got; its text is read, never stored
-  {type: delivery, messageId, to, at, state}          check_delivery's last word: claimed or discarded
+  {type: delivery, messageId, at, state}              check_delivery's last word: claimed or discarded
 A sent or received one may carry the message plugin's own links, `threadId` and `inReplyTo` (message ids): they are kept
 beside the work ids, which stay AC's own, and one that is no id is left out. Dsh-agent-message 1.6.6 gives none.
 PEOPLE: {session id: {name, path}}, what the Host knows of the sessions; without it an event may carry them.
@@ -83,25 +83,50 @@ def links(event):
             **({"withdraws": back[:50]} if back else {})}
 
 
+SESSION = r"[A-Za-z0-9_-]{1,160}"
+REMOTE = re.compile(r"[A-Za-z0-9_.-]{1,128}:([1-9][0-9]{0,4})/" + SESSION)
+
+
+def local_session(value, what):
+    """Keep legacy local ids too, but never accept a remote address as a log cursor."""
+    return value if isinstance(value, str) and re.fullmatch(SESSION, value) else ident(value, what)
+
+
+def party(value, what):
+    """Session data may be node:port/session. Never use this for a file, message or thread id."""
+    if isinstance(value, str) and "/" in value:
+        match = REMOTE.fullmatch(value)
+        if not match or int(match[1]) > 65535:
+            raise Problem(f"not a usable {what}: {value[:60]!r}")
+        return value
+    return local_session(value, what)
+
+
 def meet(home, people):
     """Keep what the Host knows of each session, for this clone only; returns every session known here."""
     known, before = local(home, "people.json"), None
     before = dict(known)
-    for session, card in (people or {}).items():
+    for session, card in people.items() if isinstance(people, dict) else ():
+        if not isinstance(card, dict):
+            continue
+        try:
+            party(session, "session id")
+        except Problem:
+            continue  # optional metadata must not hold up the batch
         new = dict(known.get(session) or {})
         if isinstance(card.get("name"), str) and card["name"].strip():
             new["name"] = " ".join(card["name"].split())[:120]
-        path = card.get("path")
-        if isinstance(path, str) and Path(path).is_dir():
-            try:
+        path = card.get("path") if "/" not in session else None
+        try:
+            if isinstance(path, str) and Path(path).is_dir():
                 place = Home(path)
                 new.update(repo=place.name, path=str(place.common.parent if place.common.name == ".git" else place.root))
-            except Problem:
-                pass  # a folder outside git has no repository to name
-        elif isinstance(card.get("repo"), str):
-            new["repo"] = card["repo"][:200]
+            elif isinstance(card.get("repo"), str):
+                new["repo"] = card["repo"][:200]
+        except (OSError, ValueError):
+            pass  # an unusable path or a folder outside git has no repository to name
         if new:
-            known[ident(session, "session id")] = new
+            known[session] = new
     if known != before:
         save_local(home, "people.json", known)
     return known
@@ -109,7 +134,7 @@ def meet(home, people):
 
 def parties(event, known, named):
     """The sessions of EVENT, and, where the record may hold text, what they are called and where they work."""
-    row = {"from": ident(event.get("from"), "sender"), "to": ident(event.get("to"), "recipient")}
+    row = {"from": party(event.get("from"), "sender"), "to": party(event.get("to"), "recipient")}
     if row["from"] == row["to"]:
         raise Problem("the sender and the recipient are one session")
     for side in ("from", "to") if named else ():
@@ -229,6 +254,7 @@ def record(home, events, people=None, session=None, cwd=None):
         if session or "since" not in state:
             state.setdefault("since", timestamp())
             if session:
-                state.setdefault("sessions", {})[ident(session["id"])] = {"seq": session.get("seq")}
+                sid = local_session(session["id"], "session id")
+                state.setdefault("sessions", {})[sid] = {"seq": session.get("seq")}
             save_local(home, "state.json", state)
     return {"results": results, **({"off": True} if off else {})}

@@ -218,13 +218,29 @@ def validate_tags(tree, path):
     return errors
 
 
-def reviewed(tree, path, marker):
-    """A review declaration belongs to this changed checkout evidence, not yesterday's branch."""
+def reviewed(tree, path, marker, module=None):
+    """A new review needs the checkout tag and, for a module, the enclosing pin."""
     expected = f"- {entry_tag(tree)} {marker}"
     before, after = tree.before(path).splitlines(), tree.read(path).splitlines()
-    return any(line.strip() == expected
-               for op, _, _, start, end in difflib.SequenceMatcher(a=before, b=after, autojunk=False).get_opcodes()
-               if op in {"insert", "replace"} for line in after[start:end])
+    added = {i for op, _, _, start, end in difflib.SequenceMatcher(a=before, b=after, autojunk=False).get_opcodes()
+             if op in {"insert", "replace"} for i in range(start, end) if after[i].strip() == expected}
+    if not module or not added:
+        return bool(added)
+    fields, matches = kit.names("daily_context_blocks", "fields matches")
+    current = fields(render(tree, module))
+    code = fenced(after)
+    start, active = None, False
+    for i, line in enumerate(after):
+        if i in code:
+            continue
+        if line == BEGIN:
+            start, active = i + 1, False
+        elif line == END and start is not None:
+            active = matches("\n".join(after[start:i]), current)
+            start = None
+        elif active and i in added:
+            return True
+    return False
 
 
 def no_evidence(tree, scope, base, day):
