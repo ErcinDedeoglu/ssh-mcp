@@ -217,7 +217,11 @@ def carry(clone, name, paths, message, do_push, start, finish):
         git(clone, "worktree", "remove", "--force", str(path))
         say(f"{', '.join(rels)} equal origin/{branch}; nothing to carry")
         return 1
-    c = git(path, "commit", "-q", "-m", message)  # a fresh worktree: its index holds only the carry
+    # This fresh index holds only the explicit carry. Let daily repair recognize the source checkout for this
+    # commit only. It must still check the carried reviews, just as for any other commit.
+    source = out(clone, "symbolic-ref", "--short", "-q", "HEAD") or "detached"
+    context = f"{out(clone, 'rev-parse', 'HEAD')}:{source}"
+    c = git(path, "-c", f"agent-kit.carry-context={context}", "commit", "-q", "-m", message)
     if c.returncode:
         return refused_commit(clone, name, path, paths, message, do_push, start_head, (c.stdout + c.stderr).strip())
     print(f"carried {len(snap) + len(links)} path(s) as {out(path, 'rev-parse', '--short', 'HEAD')}")

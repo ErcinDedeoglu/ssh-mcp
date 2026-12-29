@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tempfile
 _KIT = importlib.util.spec_from_file_location("agent_kit_kit_import", Path(__file__).resolve().with_name("kit_import.py"))
@@ -86,9 +87,47 @@ def scratch(root):
     return any(here == t or here.startswith(t + os.sep) for t in temps)
 
 
-# What an install or upgrade always lacks right after init: today's evidence, which its commit records next.
-EVIDENCE = re.compile(r"^fail: knowledge: .*(today's daily evidence|in today's evidence|"
-                      r"context does not match current parent checkout)")
+# Match whole diagnostics, not evidence words in a broken link or another gate message.
+DAY = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+STREAM = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+FIELD = r"(?:(?!: )[^<>])+"  # a module or log path may contain spaces, but never consume the diagnostic separator
+DAILY_REQUEST = re.compile(
+    rf"fail: knowledge: {FIELD}: update today's daily evidence: ({FIELD}/daily/{DAY})\.md or \1/<stream>\.md")
+STALE_CONTEXT = re.compile(
+    rf"fail: knowledge: {FIELD}/daily/{DAY}(?:/{STREAM})?\.md: context does not match current parent checkout/child snapshot"
+    r"(?:; detached checkout: leave inherited evidence with its owner or append a separate current context)?")
+MODULE_REVIEW = re.compile(rf"fail: knowledge: (?!repository: |project {STREAM}: ){FIELD}: "
+                           r"review (?:LESSONS|DECISIONS)\.md in today's evidence")
+MISSING_REVIEW = re.compile(r"fail: knowledge: repository: review (?:MEMORY|LESSONS|DECISIONS)\.md "
+                            r"in today's evidence or update the record")
+REVIEW_HINT = re.compile(
+    r"fail: knowledge: repository: clear it: python3 tooling/agent-kit/daily\.py note --stream "
+    rf'{STREAM} --reviewed --stage --note "<what changed>" \(it declares each '
+    r"record you changed updated and the rest reviewed, and stages the log it writes; edit any "
+    r"that should change first\)")
+MISSING_CONTEXT = re.compile(rf"fail: knowledge: (memory/daily/{DAY})\.md: "
+                             r"missing/malformed checkout context; run knowledge_context\.py")
+
+
+def absent_daily_context(root, line, fails):
+    """The gate checks the dated fallback even when no log exists. A malformed log gives the same error."""
+    match = MISSING_CONTEXT.fullmatch(line)
+    if not match:
+        return False
+    stem = match[1]
+    if f"fail: knowledge: repository: update today's daily evidence: {stem}.md or {stem}/<stream>.md" not in fails:
+        return False
+    path = Path(root)
+    try:
+        for part in (stem + ".md").split("/"):
+            path /= part
+            if stat.S_ISLNK(path.lstat().st_mode):  # never infer absence through a symlink
+                return False
+    except FileNotFoundError:
+        return True
+    except OSError:
+        pass  # inaccessible is not absent
+    return False
 
 
 def check_after_init(root, timeout=120):
@@ -107,12 +146,16 @@ def check_after_init(root, timeout=120):
         return "missing"
     if r.returncode == 0:
         return "passed"
-    fails = [line for line in (r.stdout + r.stderr).decode("utf-8", "replace").splitlines() if line.startswith("fail: ")]
-    if fails and all(EVIDENCE.match(line) for line in fails):
-        return "needs-evidence"
-    gates = sorted({line.split(":")[1].strip() for line in fails if not EVIDENCE.match(line)})
+    fails = {line for line in (r.stdout + r.stderr).decode("utf-8", "replace").splitlines() if line.startswith("fail: ")}
+    reviews = {line for line in fails if MISSING_REVIEW.fullmatch(line)}
+    gates = sorted({line.split(":")[1].strip() for line in fails - reviews
+                    if not (reviews and REVIEW_HINT.fullmatch(line))
+                    and not DAILY_REQUEST.fullmatch(line)
+                    and not MODULE_REVIEW.fullmatch(line)
+                    and not STALE_CONTEXT.fullmatch(line)
+                    and not absent_daily_context(root, line, fails)})
     if not gates:
-        return "failed"
+        return "needs-evidence" if fails else "failed"
     return short(f"failed: {len(gates)} gate{'s' if len(gates) != 1 else ''}: " + ", ".join(gates))
 
 

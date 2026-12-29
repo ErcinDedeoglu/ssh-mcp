@@ -42,8 +42,8 @@ class Tree:
             raise ValueError(f"unmerged index: {', '.join(unmerged)}: resolve each conflict, then stage the resolved "
                              f"paths ({shlex.join(['git', 'add', '--', *unmerged])}) and run this again")
         self.paths = set(self.entries)
-        self.merge_head = None
-        self.merge_oids = None
+        self.merge_heads = None
+        self.daily_sources, self.daily_history = None, {}
         self.blobs = {}
         self.batch = None
         self.parsed, self.asked = ("", []), {}  # the .gitmodules text parsed last and its paths; before()'s answers
@@ -124,7 +124,8 @@ class Tree:
         if not p.is_file() or p.is_symlink():
             return None
         data = p.read_bytes()
-        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+        digest = hashlib.sha256 if len(self.entries.get(path, (None, ""))[1]) == 64 else hashlib.sha1
+        return digest(b"blob %d\0" % len(data) + data).hexdigest()
 
     def before(self, path):
         head = self.head_oids.get(path)
@@ -135,41 +136,37 @@ class Tree:
         return self.asked[path]
 
     def merging(self):
-        """True while a merge is being committed (MERGE_HEAD exists)."""
-        if self.merge_head is None:
-            self.merge_head = self.git("rev-parse", "-q", "--verify", "MERGE_HEAD", optional=True).strip()
-        return bool(self.merge_head)
+        """Read this worktree's MERGE_HEAD file: rev-parse --verify sees only its first commit."""
+        if self.merge_heads is None:
+            name = self.git("rev-parse", "--git-path", "MERGE_HEAD", optional=True).rstrip("\n")
+            state = self.root / name
+            self.merge_heads = state.read_text().splitlines() if name and state.is_file() else []
+            if any(not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", h) for h in self.merge_heads):
+                raise ValueError("invalid MERGE_HEAD")
+            self.merge_oids = [self.tree_oids(h) for h in self.merge_heads]
+        return bool(self.merge_heads)
 
     def merged(self, path):
-        """The merged branch's version of path during a merge (MERGE_HEAD), else None; "" where it has none. Read
-        through MERGE_HEAD's blob id and blob(), as read() reads the index: a binary file (a PNG) never fails a
-        text decode, and bytes compare as they are, `\\r\\n` included."""
+        """Incoming versions of path, read through blob() just like the index."""
         if not self.merging():
-            return None
-        if self.merge_oids is None:
-            self.merge_oids = self.tree_oids("MERGE_HEAD")
-        entry = self.merge_oids.get(path)
-        return self.blob(entry[1]) if entry else ""
+            return ()
+        if DAILY_PATH.search(path):
+            versions = kit.load("daily_context_blocks").merge_sources(self, path)
+            return tuple(body for head, source, body in versions if head != "HEAD" or source != path)
+        return tuple(self.blob(side[path][1]) for side in self.merge_oids if path in side)
 
     def changed(self, path):
-        head = self.head_oids.get(path)
-        if head and head[1] == self.oid_now(path):
+        head, oid = self.head_oids.get(path), self.oid_now(path)
+        if head and head[1] == oid:
             return False
-        now = self.read(path)
-        if now == self.before(path):
+        if not self.merging():
+            return self.read(path) != self.before(path)
+        # Compare bytes by id: two different binary edits can decode to the same text.
+        if any(oid == side.get(path, (None, None))[1] for side in self.merge_oids):
             return False
-        # In a merge, a file taken unchanged from the merged branch was judged where it
-        # was committed (another stream's daily log, a record from the trunk). Only what
-        # this merge itself changes is this commit's knowledge.
-        theirs = self.merged(path)
-        if theirs is None:
-            return True
-        if now == theirs:
-            return False
-        # A union-merged daily log whose every line came from one side adds no claim of
-        # its own. Records and product files still count any resolution as a change.
+        # The union rule and the review gate must count shared history the same way.
         if DAILY_PATH.search(path):
-            return not set(now.splitlines()) <= set(self.before(path).splitlines()) | set(theirs.splitlines())
+            return kit.load("daily_context_blocks").adds_lines(self, path)
         return True
 
     def modules(self):

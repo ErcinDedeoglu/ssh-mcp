@@ -158,7 +158,7 @@ def validate(tree, sidecars, changed):
                                       ("Lessons", "LESSONS.md", "no new lessons"),
                                       ("Decisions", "DECISIONS.md", "no new decisions")):
             if not tree.changed(f"{base}/{record}") and not any(
-                    reviewed(tree, p, line) for p in logs for line in (f"{title}: reviewed; {marker}.", INSTALLED)):
+                    reviewed(tree, p, line, project=name) for p in logs for line in (f"{title}: reviewed; {marker}.", INSTALLED)):
                 errors.append(f"project {name}: review {record} in owning evidence or update it")
         for path in tree.paths:
             if (path.startswith((base + "/lessons/", base + "/patterns/"))

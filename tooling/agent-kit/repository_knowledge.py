@@ -169,7 +169,8 @@ def validate(tree, mapping):
     # judged, with its evidence, where it was committed.
     # So is a path both sides changed that git merges on its own, with no conflict (G218).
     if tree.merging():
-        auto = clean_merge(tree)
+        # merge-tree simulates two parents only. Its result cannot vouch for a resolution of an octopus.
+        auto = clean_merge(tree) if len(tree.merge_heads) == 1 else {}
         changed = {p for p in changed if tree.changed(p) and not (p in auto and auto[p] == tree.oid_now(p))}
     projects = load_projects(tree, mapping)
     previous_projects = load_projects(tree, mapping, previous=True)
@@ -211,6 +212,8 @@ def validate(tree, mapping):
             require(tree.changed(f"memory/{name}") or (any(reviewed(tree, p, declaration) for p in logs) if tagged else declaration in text),
                     f"repository: review {name} in today's evidence or update the record")
         if len(errors) > unreviewed:
+            if tree.merging():
+                errors.append("repository: incoming reviews do not count; use a separate stream for the merge review")
             errors.append(f"repository: clear it: python3 tooling/agent-kit/daily.py note --stream "
                           f"{review_stream(tree, today)} --reviewed --stage --note \"<what changed>\" (it declares each "
                           "record you changed updated and the rest reviewed, and stages the log it writes; edit any "
@@ -229,13 +232,13 @@ def clean_merge(tree):
     """{path: blob id or None} of what git's own merge of HEAD and MERGE_HEAD gives each path it merges without a
     conflict (`git merge-tree --write-tree`, git 2.38 or later); {} when git cannot say."""
     r = subprocess.run(["git", "-C", str(tree.root), "merge-tree", "--write-tree", "-z", "--name-only", "HEAD",
-                        "MERGE_HEAD"], env=tree.env, capture_output=True, text=True)
+                        tree.merge_heads[0]], env=tree.env, capture_output=True, text=True)
     if r.returncode not in (0, 1) or not r.stdout:
         return {}
     oid, _, rest = r.stdout.partition("\0")
     conflicted = set(rest.split("\0\0", 1)[0].split("\0"))
     merged = {p: e[1] for p, e in tree.tree_oids(oid).items()}
-    paths = set(merged) | set(tree.head_oids) | set(tree.tree_oids("MERGE_HEAD"))
+    paths = set(merged) | set(tree.head_oids) | set(tree.merge_oids[0])
     return {p: merged.get(p) for p in paths if p not in conflicted}
 
 

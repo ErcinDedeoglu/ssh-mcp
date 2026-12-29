@@ -123,9 +123,9 @@ commit` of theirs takes yours along, and one `reset --hard` drops everyone's wor
 - **Deletion and machine changes need the user's word.** Before dropping anything
   unpushed, back it up to a durable folder (not a temporary one). Delete only by literal
   paths you have checked.
-- **Settle with peers first.** Open items between sessions are settled between them;
-  bring to the user only what a rule reserves for the user, and name that rule. Check the
-  raw state first: a "decision" is often already settled.
+- **Settle with peers first.** Check the facts. Send gaps to the requester. Only the
+  origin raises a decision reserved for the person, naming the rule. Never send the
+  person to a peer for approval.
 
 ## Other repositories
 
@@ -134,7 +134,10 @@ checkout and its linked worktrees, never in a submodule or a `.git` folder. The 
 not see what bash writes: do not use bash to get around it (scratch files in a temporary
 folder are fine). So before you start work on another repository, choose one:
 
-- **It has its own sessions or owner:** ask there (Peers), or ask the person to open one.
+- **It has its own sessions or owner:** message the owning session (Peers). For a
+  peer assignment, report a missing session only to the requester. Only for a direct
+  human request with no owning session may the origin ask the person to open one.
+  Never ask the person to relay a message.
 - **You maintain it from here** (a fork this repository uses): work in a separate clone in
   a Git-ignored folder of the main checkout, such as `.work/<name>/`: a submodule stays
   untouched until you move its pin. The clone has its own AGENTS.md, commits, hooks and

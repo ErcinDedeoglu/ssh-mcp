@@ -158,7 +158,9 @@ def validate(tree, path, module=None, current=False, project=None):
         keys = ["Branch", "Revision", "Owner"] + (["Child-revision"] if module else [])
         matched |= all(fields[key] == expected[key] for key in keys)
     if current and not matched:
-        errors.append(f"{path}: context does not match current parent checkout/child snapshot")
+        hint = ("; detached checkout: leave inherited evidence with its owner or append a separate current context"
+                if expected["Branch"] == "detached" else "")
+        errors.append(f"{path}: context does not match current parent checkout/child snapshot{hint}")
     if not owned:
         errors.append(f"{path}: missing owning repository/project/integration context")
     return errors
@@ -166,6 +168,10 @@ def validate(tree, path, module=None, current=False, project=None):
 
 def entry_tag(tree):
     fields = dict(line.split(": ", 1) for line in render(tree).splitlines() if ": " in line)
+    return tag_for(fields)
+
+
+def tag_for(fields):
     return f"[branch: {quote(fields['Branch'], safe='/._-')}] [rev: {fields['Revision'][:12]}]"
 
 
@@ -218,29 +224,11 @@ def validate_tags(tree, path):
     return errors
 
 
-def reviewed(tree, path, marker, module=None):
-    """A new review needs the checkout tag and, for a module, the enclosing pin."""
-    expected = f"- {entry_tag(tree)} {marker}"
-    before, after = tree.before(path).splitlines(), tree.read(path).splitlines()
-    added = {i for op, _, _, start, end in difflib.SequenceMatcher(a=before, b=after, autojunk=False).get_opcodes()
-             if op in {"insert", "replace"} for i in range(start, end) if after[i].strip() == expected}
-    if not module or not added:
-        return bool(added)
-    fields, matches = kit.names("daily_context_blocks", "fields matches")
-    current = fields(render(tree, module))
-    code = fenced(after)
-    start, active = None, False
-    for i, line in enumerate(after):
-        if i in code:
-            continue
-        if line == BEGIN:
-            start, active = i + 1, False
-        elif line == END and start is not None:
-            active = matches("\n".join(after[start:i]), current)
-            start = None
-        elif active and i in added:
-            return True
-    return False
+def reviewed(tree, path, marker, module=None, project=None):
+    """An inherited review is not new even if a builder started at the same detached HEAD."""
+    fields, fresh_lines = kit.names("daily_context_blocks", "fields fresh_lines")
+    current = fields(render(tree, module, project))
+    return f"- {tag_for(current)} {marker}" in fresh_lines(tree, path, tree.read(path), current)
 
 
 def no_evidence(tree, scope, base, day):

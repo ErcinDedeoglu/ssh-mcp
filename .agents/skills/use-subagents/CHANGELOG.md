@@ -8,3 +8,7 @@ Every version of this skill, newest last. agent-kit ships it; a Foundry change i
 - 1.1.0: a question from another session may go to a subagent; the skill `peer-messages` says when.
 - 1.2.0: a brief and its follow-ups are written as the skill `paratactic` says, the brief names that file for the report, and the
   example follows it.
+- 1.3.0: distinguish a failed start from partial work, keep worker settings in force, check the index around gates
+  and route worker updates through the requesting conversation.
+- 1.4.0: distinguish waiting for child agents from collecting shell jobs. Workers must report results before they
+  return. A missing required result means NOT READY for a builder.

@@ -63,9 +63,9 @@ def validate(tree):
         new = gitlinks[module]
         bumped = old != new
         if bumped and tree.merging():
-            # A pin taken as is from the merged branch was bumped, with evidence, there.
-            theirs = tree.git("ls-tree", "MERGE_HEAD", "--", module, optional=True).split()
-            bumped = not (len(theirs) >= 3 and theirs[2] == new)
+            # A pin taken as is from any merged branch was bumped, with evidence, there.
+            bumped = not any(tree.git("rev-parse", "--verify", f"{head}:{module}", optional=True).strip() == new
+                             for head in tree.merge_heads)
         # Legacy adoption with an unchanged pointer requires honest daily review,
         # not a pretend review of an uninitialized child.
         touched = any(tree.changed(p) for p in paths + daily)

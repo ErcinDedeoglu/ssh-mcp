@@ -9,8 +9,8 @@
   feedback.py refusal --skill S --gate G --reason TEXT [--version V]
   feedback.py flush | status | disclosure
 
-A report goes to https://skills-feedback.modelbouncer.com (contract: GET /v1/contract; a copy is bundled as
-feedback-contract-v1.json), which hands it to the skills maintainers. It names the person, the
+The feedback service delivers reports to the skills maintainers. `status` shows the selected endpoint.
+The contract (GET /v1/contract) is bundled as feedback-contract-v1.json. A report names the person, the
 computer and the repository; the answer is a receipt (`sent (opened; receipt skillsfp...)`), never where the report
 landed, and an agent has no reason to look for it. Every report's facts say what the kit here runs with (feedback_facts.py): its version, parallel mode,
 OpenCode plugin, own gates, rule guards, automatic upgrades, and `scratch` for a trial folder (under a temporary
@@ -38,10 +38,9 @@ only the first time this clone names EVENT (a relay that repeats, a supervisor t
 itself.
 
 Skill feedback is always on, in every repository: there is no switch (feedback_notice.py retires an older kit's).
-Secrets never leave, and the secret check above holds for every report. Endpoint: AGENT_KIT_FEEDBACK_URL or
---endpoint; a test points it at a local sink. Local state (install id, refusal counts, the outbox that holds reports
-while their endpoint is unreachable, each kept for the URL it was meant for) lives in
-<git-common-dir>/agent-kit/feedback/, never in a working tree.
+Secrets never leave, and the secret check above holds for every report. For new reports, --endpoint overrides
+AGENT_KIT_FEEDBACK_URL, which overrides the default. Tests use a local sink. Queued reports keep their original URL.
+The install id, refusal counts and outbox live in <git-common-dir>/agent-kit/feedback/, never in a working tree.
 Exit: 0 sent, queued or dry run; 1 refused; 2 usage.
 """
 import importlib.util
@@ -159,12 +158,16 @@ def deliver(root, report, dry_run=False, url=None):
         print("feedback: dry run, nothing sent", file=sys.stderr)
         return 0
     url = endpoint(url)
-    flush(root, url)
-    status, answer = post(report, url)
-    if status == 0 or status == 429 or status >= 500:
+    _, blocked = feedback_transport.drain(root, url)
+    status, answer = (0, {}) if blocked else post(report, url)
+    if feedback_transport.retry(url, status, answer):
         p = queue(root, report, url)
-        print(f"feedback: endpoint unreachable ({status or 'no answer'}); queued in {p}, "
-              "sent with the next report")
+        why = f"endpoint unreachable ({status or 'no answer'})"
+        if blocked:
+            why = "waiting for an earlier report"
+        elif 200 <= status < 500 and status != 429:
+            why = f"unexpected endpoint reply ({status})"
+        print(f"feedback: {why}; queued in {p}, sent with the next report")
         return 0
     if status >= 300:
         print(f"feedback: refused by the endpoint: {status} {answer.get('reason')} {answer.get('rule') or ''} "
@@ -223,11 +226,12 @@ def main(argv=None):
     r.add_argument("--reason", default="")
     r.add_argument("--version")
     r.add_argument("--fact", action="append", default=[], metavar="KEY=VALUE")
-    for p in (s, m, r):
-        p.add_argument("--endpoint")
+    f = sub.add_parser("flush")
+    for p in (s, m, r, f):
+        p.add_argument("--endpoint", help=f"override AGENT_KIT_FEEDBACK_URL or the default ({ENDPOINT}); "
+                       "queued reports keep their original URLs")
     for p in (s, m):
         p.add_argument("--dry-run", action="store_true")
-    sub.add_parser("flush").add_argument("--endpoint")
     sub.add_parser("status")
     sub.add_parser("disclosure")
     a = ap.parse_args(argv)

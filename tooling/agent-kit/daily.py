@@ -43,8 +43,8 @@ _KIT = importlib.util.spec_from_file_location("agent_kit_kit_import", Path(__fil
 if _KIT.name not in sys.modules:  # siblings load by path, under private names (kit_import.py)
     _KIT.loader.exec_module(sys.modules.setdefault(_KIT.name, importlib.util.module_from_spec(_KIT)))
 kit = sys.modules[_KIT.name]
-BLOCK, KEYS, fields, matches, split_fused = kit.names("daily_context_blocks", "BLOCK KEYS fields matches split_fused")
-BEGIN, END, entry_tag, render = kit.names("knowledge_context", "BEGIN END entry_tag render")
+BLOCK, KEYS, fields, fresh_lines, matches, split_fused = kit.names("daily_context_blocks", "BLOCK KEYS fields fresh_lines matches split_fused")
+BEGIN, END, entry_tag, fenced, render = kit.names("knowledge_context", "BEGIN END entry_tag fenced render")
 DATE, STREAM, Tree, is_daily, resolve = kit.names("knowledge_layout", "DATE STREAM Tree is_daily resolve")
 load_projects = kit.load("project_layout").load
 
@@ -166,29 +166,55 @@ def note(args):
               f"commit them now, `git add {path}` and run the note again (its `updated` replaces this declaration)",
               file=sys.stderr)
 
-    def settle(text):
+    forms = {f"- {tag} {t}: reviewed; {m}." for t, _, marker in REVIEWS for m in (marker, "updated")}
+
+    def live_reviews(text, name):
+        """Line numbers and declarations for the last live block, or None if we need a new header."""
+        lines = text.splitlines()
+        code = fenced(lines)
+        prose = {i: line for i, line in enumerate(lines) if i not in code}
+        blocks = BLOCK.findall("\n".join(prose.values()))
+        if not blocks or not matches(blocks[-1], current):
+            return None
+        present = {}
+        for i, line in prose.items():
+            if line == END:
+                present.clear()
+            elif line in forms:
+                present[i] = line
+        if declared and present:
+            # Never replace or deduplicate against a review inherited at the same checkout tag.
+            path = f"{base}/daily/{args.date}/{name}.md"
+            fresh = fresh_lines(tree, path, text, current)
+            # Only the appended copies belong to this writer, even in a shared block.
+            own = {}
+            for i, line in reversed(present.items()):
+                if fresh[line] > 0:
+                    own[i] = line
+                    fresh[line] -= 1
+            return own or None
+        return present
+
+    def settle(text, name):
         """TEXT without this revision's declarations that DECLARED now changes (the last block is this checkout's)."""
-        blocks, (head, sep, tail) = BLOCK.findall(text), text.rpartition(END)
-        if not (declared and sep and blocks and matches(blocks[-1], current)):
+        if not declared or not (present := live_reviews(text, name)):
             return text
-        forms = {f"- {tag} {t}: reviewed; {m}.\n" for t, _, marker in REVIEWS for m in (marker, "updated")}
-        stale = lambda line: line in forms and line[len(tag) + 3:-1] not in declared  # noqa: E731
-        return head + sep + "".join(line for line in tail.splitlines(True) if not stale(line))
+        stale = forms - {f"- {tag} {r}" for r in declared}
+        return "".join(line for i, line in enumerate(text.splitlines(True)) if present.get(i) not in stale)
 
     def append(text, name):
         out = "" if text else f"# {args.date} — {name}\n"
-        blocks = BLOCK.findall(text)
-        same = blocks and matches(blocks[-1], current)
-        if not same:
+        present = live_reviews(text, name)
+        if present is None:
             out += f"\n## Context {rev}\n\n{ctx}\n\n"
         lines = [f"- {tag} {n}" for n in notes]
-        existing = text.rpartition(END)[2].splitlines() if same else []
+        existing = (present or {}).values()
         lines += [f"- {tag} {r}" for r in declared if f"- {tag} {r}" not in existing]
         return out + "".join(line + "\n" for line in lines)
 
     path, name = part(root / base / "daily" / args.date, stream, append)
     text = path.read_text() if path.exists() else ""
-    kept = settle(text)
+    kept = settle(text, name)
     out = append(kept, name)
     if kept and not kept.endswith("\n"):
         out = "\n" + out

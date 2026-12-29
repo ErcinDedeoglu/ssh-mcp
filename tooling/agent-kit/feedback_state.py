@@ -8,6 +8,7 @@ nothing here or anywhere turns it off (feedback_notice.py retires an older kit's
 are read from their records: the kit's install record, else a skills folder on this machine (its VERSION, or its
 SKILL.md's `version:`), which also says whether a newer kit release is available here (G819, G820).
 """
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -32,6 +33,30 @@ def repo_root():
 
 def state_dir(root):
     """The clone's feedback state: <git-common-dir>/agent-kit/feedback/ (created on first use)."""
+    with locked_state(root) as state:
+        return state
+
+
+@contextmanager
+def locked_state(root):
+    """Private clone cleanup locks this directory exclusively. Even a state lookup can create the outbox."""
+    try:
+        import fcntl
+    except ImportError:  # senders on platforms without the private clone cleaner
+        Path(root).stat()
+        yield _state_dir(root)
+        return
+    fd = os.open(root, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH)
+        if not os.path.samestat(os.fstat(fd), Path(root).stat()):
+            raise FileNotFoundError(f"feedback: repository replaced while waiting for cleanup: {root}")
+        yield _state_dir(root)
+    finally:
+        os.close(fd)  # releases the lock even if the state lookup or write failed
+
+
+def _state_dir(root):
     common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
     if not common:
         d = pathlib.Path(root) / "tooling" / "agent-kit" / ".feedback"

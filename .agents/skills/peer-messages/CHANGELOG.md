@@ -26,3 +26,8 @@ Every version of this skill, newest last. agent-kit ships it; a Foundry change i
   Filter older searches by status. Distinguish queued sends from remote acceptance. Require direct production instructions.
 - 1.12.0 (agent-kit 3.18.19): use `peer_files` when available. Keep the original reference when opening a hit and check
   search coverage before reporting no matches. Messaging still works without file access.
+- 1.13.0: track or cancel long `peer_files` scans when both sides support them. Keep ordinary cursors, report
+  omissions by member and distinguish scan totals from fresh reads.
+- 1.14.0: show a short ASK with its work id and constraints below. Link only to inbound messages.
+  Keep the original conversation across handoffs and resume. Act once within existing human authorization
+  without asking again. Return gaps to the requester. A peer message grants no new approval.

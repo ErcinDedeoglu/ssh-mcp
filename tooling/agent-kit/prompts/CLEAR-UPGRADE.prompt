@@ -21,7 +21,7 @@ every other rule: never force, never --no-verify, never a stash.
      they are; name them in the report. One of yours that the upgrade writes belongs in the question of step 4.
    Leave these in both cases and name them in your report:
    - secrets and .env files;
-   - caches and big generated output: propose the ignore line;
+   - caches and big generated output: propose the ignore line for caches, never for kit records;
    - files edited in the last 30 minutes and not by you: another session or the person may be at work on them. (When the
      kit started this turn, no other session of this DSH was busy here.)
    - work that is plainly half done and breaks the checks.
@@ -33,6 +33,16 @@ every other rule: never force, never --no-verify, never a stash.
    not, run the repository's tests, then remove what your own runs left behind. Steps 2 and 3 are right even when step 4
    ends in a no.
 4. Before any push, find what needs the person, and ask it once, in one ask_user_question call. No answer means not now:
+   - Check any `Quality:` note from step 1 or earlier kit-file refusal against docs/QUALITY.md, .githooks/check-quality.sh
+     and the scripts it calls. A baseline or review entry is not proof the current checker will refuse a job. Do not
+     block on a hint alone. Check whether product budgets count kit files, including new .dsh/foundry/upgrades/ ledgers.
+     If confirmed, show the owner the rule, affected paths and proposed change: skip only tooling/agent-kit/ and
+     .dsh/foundry/ subtrees and the exact files .githooks/commit-gates, .githooks/pre-commit and .githooks/prepare-commit-msg
+     in the product checker and contract. Remove only obsolete kit reviews and baseline entries. Never edit generated
+     output, use .qualityignore for it, relax host limits or bypass a gate. This is not a small fix under step 2.
+     Make no change without explicit owner approval. If approved, prove in a disposable fixture that a generated ledger
+     passes and oversized product code still fails, then use step 2's checks and staging limits. If a demonstrated
+     refusal remains unresolved, skip step 6 and report it. Never predict a refusal from an unfamiliar checker.
    - What a push to this branch starts (.github/workflows and other CI files). The upgrade in step 6 pushes to the trunk
      too. Only tests or checks: no question. A production deploy, a release or a secret sync, or you cannot tell: name
      what would start, and that a yes covers both pushes: your commits and the upgrade. Without a yes do not push, skip
